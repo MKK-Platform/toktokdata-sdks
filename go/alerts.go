@@ -12,6 +12,37 @@ type AlertsService struct {
 	c *Client
 }
 
+// Event types of an alert rule (AlertRuleParams.EventTypes) and of a fired
+// alert.
+//
+// LIVE events: AlertEventGift, AlertEventEnvelope, AlertEventGoodyBag,
+// AlertEventLiveStart and AlertEventLiveEnd. Host checks, run every hour for
+// the rule's creator or watchlist: AlertEventHostQuiet (not LIVE for 3
+// days), AlertEventLeagueChange, AlertEventDiamondTarget (a board day reached
+// minDiamondCount) and AlertEventFollowerMilestone (passed a multiple of
+// minFollowerMilestone). AlertEventDiamondSpike is checked every 5 minutes
+// while the creator is LIVE: the last hour's diamonds reached 3x the
+// creator's typical diamonds per hour and at least 1,000 per hour
+// (minDiamondCount replaces that minimum), at most once per LIVE per rule.
+// AlertEventTrendNew fires when a hashtag or sound enters TikTok's Discover
+// list of the rule's region (every collected region when blank; use scope
+// "any"), once per trend and rule. AlertEventAll ("*") matches every event
+// except AlertEventTrendNew.
+const (
+	AlertEventGift              = "gift"
+	AlertEventEnvelope          = "envelope"
+	AlertEventGoodyBag          = "goodyBag"
+	AlertEventLiveStart         = "live_start"
+	AlertEventLiveEnd           = "live_end"
+	AlertEventHostQuiet         = "host_quiet"
+	AlertEventLeagueChange      = "league_change"
+	AlertEventDiamondTarget     = "diamond_target"
+	AlertEventFollowerMilestone = "follower_milestone"
+	AlertEventDiamondSpike      = "diamond_spike"
+	AlertEventTrendNew          = "trend_new"
+	AlertEventAll               = "*"
+)
+
 // AlertRuleParams is a typed body for AlertsService.CreateRule and
 // AlertsService.UpdateRule. Nil and empty fields are left out of the JSON, so
 // an update only changes the fields you set. To clear a nullable field
@@ -31,9 +62,10 @@ type AlertRuleParams struct {
 	// Region limits an "any" rule to one region.
 	Region *string `json:"region,omitempty"`
 
-	// EventTypes lists the events: "gift", "envelope", "goodyBag",
-	// "live_start", "live_end", "host_quiet", "league_change",
-	// "diamond_target", "follower_milestone" or "*".
+	// EventTypes lists the events, see the AlertEvent constants: "gift",
+	// "envelope", "goodyBag", "live_start", "live_end", "host_quiet",
+	// "league_change", "diamond_target", "follower_milestone",
+	// "diamond_spike", "trend_new" or "*" (every event except trend_new).
 	EventTypes []string `json:"eventTypes,omitempty"`
 
 	// MinDiamondCount ignores events worth fewer diamonds.

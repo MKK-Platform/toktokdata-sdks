@@ -1,6 +1,6 @@
 {
   "name": "@toktokdata.live/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local MCP server for the toktokdata.live API: TikTok LIVE rankings, creators, sessions and more as read-only tools for Claude, Cursor, VS Code and other MCP clients.",
   "license": "MIT",
   "type": "module",
@@ -19,6 +19,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -44,7 +45,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@toktokdata.live/sdk": "^0.1.0",
+    "@toktokdata.live/sdk": "^0.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

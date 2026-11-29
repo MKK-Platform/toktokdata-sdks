@@ -9,7 +9,10 @@ import (
 )
 
 // LiveService wraps the /v1/live endpoints: recorded LIVE sessions, a
-// creator's LIVE performance, playback, recent chat and refreshes.
+// creator's LIVE performance, playback, recent chat and refreshes, the live
+// board of the watchlist; and the LIVE routes of a creator under
+// /v1/creators/{uid}: the LIVE page, PK battles and rivals, and gift
+// breakdowns (see live_creator.go).
 type LiveService struct {
 	c *Client
 }

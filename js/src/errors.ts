@@ -6,6 +6,10 @@ export interface ErrorEnvelope {
   retryable?: boolean;
   /** On `credit_cap_exceeded` (402): when the workspace's credits reset. */
   resetAt?: string;
+  /** On `history_window_exceeded` (403): the plan's history window in days (`null`: unlimited). */
+  historyWindowDays?: number | null;
+  /** On `history_window_exceeded` (403): the lowest plan tier whose window reaches the data. */
+  requiredTier?: string;
   [key: string]: unknown;
 }
 
@@ -59,12 +63,24 @@ export class TokTokDataError extends Error {
     return this.status === 402;
   }
 
-  /** 403: the key lacks the scope (`insufficient_scope`) or the plan lacks the module (`module_not_entitled`). */
+  /**
+   * 403: the key lacks the scope (`insufficient_scope`), the plan lacks the module (`module_not_entitled`) or the
+   * data is older than the plan's history window (`history_window_exceeded`). See {@link isPlanLimit}.
+   */
   get isForbidden(): boolean {
     return this.status === 403;
   }
 
-  /** 401: missing or unknown API key. */
+  /**
+   * 403 because of the plan, not the key: the plan lacks the module (`module_not_entitled`) or the data is
+   * older than the plan's history window (`history_window_exceeded`, with `details.historyWindowDays` and
+   * `details.requiredTier`). Upgrading the plan helps; retrying does not.
+   */
+  get isPlanLimit(): boolean {
+    return this.status === 403 && (this.code === "module_not_entitled" || this.code === "history_window_exceeded");
+  }
+
+  /** 401: missing or unknown API key, or a suspended / deleted account (`account_suspended`, `account_deleted`). */
   get isUnauthorized(): boolean {
     return this.status === 401;
   }

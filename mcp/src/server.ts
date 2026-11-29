@@ -15,10 +15,13 @@ export interface ServerOptions {
 
 const INSTRUCTIONS =
   "Read-only access to the toktokdata.live API: official TikTok LIVE rankings, creator profiles and follow graph, " +
-  "recorded LIVE sessions, gifts, gifters, agencies, trends and the account's credit usage. Every answer carries " +
+  "recorded LIVE sessions, the watchlist live board, creator LIVE pages, PK battles and rivals, gifts, gifters, " +
+  "agencies, trends and the account's credit usage. Every answer carries " +
   "`provenance`: `sourceKind` says whether a number is TikTok's own (`official`) or computed by toktokdata.live " +
-  "(`derived`), `coverageStatus` how complete it is. Treat a missing number as unknown, not 0. Most tools cost " +
-  "credits; `account_entitlements` and `account_usage` are free and show the remaining balance.";
+  "(`derived`), `coverageStatus` how complete it is. Treat a missing number as unknown, not 0. Plan limits come " +
+  "back as data: lists stop at the plan's history window, and a table reserved for a higher tier returns its first " +
+  "rows with a `teaser` block (`rows`, `total`, `requiredTier`). Most tools cost " +
+  "credits; `account_entitlements` and `account_usage` are free and show the plan, its limits and the remaining balance.";
 
 const text = (value: string, isError = false): CallToolResult => ({
   content: [{ type: "text", text: value }],
@@ -50,6 +53,18 @@ export function errorResult(error: unknown, tool: Pick<ToolDef, "name" | "scope"
           "(Settings → API keys) and add it to the server's env in your MCP client config, then restart the server.",
         true,
       );
+    case error.status === 401 && error.code === "account_suspended":
+      return text(
+        `The toktokdata.live account behind this API key is suspended (401 account_suspended).${detail} Sign in to the ` +
+          `toktokdata.live dashboard (billing or support) to reactivate it; every call fails until then.${ref}`,
+        true,
+      );
+    case error.status === 401 && error.code === "account_deleted":
+      return text(
+        `The toktokdata.live account behind this API key was deleted (401 account_deleted).${detail} Create a key in an ` +
+          `active workspace and set it as TOKTOKDATA_API_KEY.${ref}`,
+        true,
+      );
     case error.status === 401:
       return text(
         `The toktokdata.live API key was rejected (401 ${error.code}).${detail} Check TOKTOKDATA_API_KEY: it must be ` +
@@ -64,12 +79,26 @@ export function errorResult(error: unknown, tool: Pick<ToolDef, "name" | "scope"
         true,
       );
     }
-    case error.status === 403 && error.code === "module_not_entitled":
+    case error.status === 403 && error.code === "history_window_exceeded": {
+      const days = error.details?.historyWindowDays;
+      const window =
+        typeof days === "number" ? `the plan's ${days}-day history window` : "the plan's history window";
+      const tier = typeof error.details?.requiredTier === "string" ? error.details.requiredTier : undefined;
       return text(
-        `The workspace's plan does not include this feature (403 module_not_entitled).${detail} Upgrade the plan to ` +
-          `use ${tool.name}.${ref}`,
+        `This data is older than ${window} (403 history_window_exceeded).${detail} ` +
+          `${tier ? `The ${tier} plan's window reaches it: upgrade` : "Upgrade the plan"} to read it, or ask for ` +
+          `something more recent. Retrying will not help.${ref}`,
         true,
       );
+    }
+    case error.status === 403 && error.code === "module_not_entitled": {
+      const tier = typeof error.details?.requiredTier === "string" ? ` (needs ${error.details.requiredTier})` : "";
+      return text(
+        `The workspace's plan does not include this feature (403 module_not_entitled).${detail} Upgrade the plan` +
+          `${tier} to use ${tool.name}.${ref}`,
+        true,
+      );
+    }
     case error.status === 403:
       return text(
         `The API key lacks the \`${tool.scope}\` scope that ${tool.name} needs (403 ${error.code}).${detail} Create ` +

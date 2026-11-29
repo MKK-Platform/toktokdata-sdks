@@ -146,6 +146,29 @@ func (r *Response) Items() []json.RawMessage {
 	return nil
 }
 
+// Teaser is the teaser block of a table reserved for a higher plan tier (for
+// example data.teaser of Live.GifterGifts and Live.GiftSenders, or
+// data.giftersTeaser of Live.Creator): the answer holds the first Rows of
+// Total rows, and RequiredTier unlocks the rest. The block is null on plans
+// that see the whole table, so decode it into a *Teaser:
+//
+//	var page struct {
+//		Teaser *toktokdata.Teaser `json:"teaser"`
+//	}
+//	err := resp.Decode(&page)
+type Teaser struct {
+	// Rows is the number of rows returned.
+	Rows int `json:"rows"`
+
+	// Total is the number of rows the full table holds, or 0 when the API
+	// does not know it (null).
+	Total int `json:"total"`
+
+	// RequiredTier is the plan tier that returns every row, for example
+	// "pro".
+	RequiredTier string `json:"requiredTier"`
+}
+
 // PendingBody is the body of a 202 "not ready yet" answer: Status is
 // "resolving", "saturated" or "collecting", JobID the collection job and
 // RetryAfterSeconds when to ask again.

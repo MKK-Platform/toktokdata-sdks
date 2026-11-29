@@ -75,6 +75,7 @@ client.creators.videos("linh.live")
 # agencies
 client.agencies.list(region="VN", public_only=True, sort="revenue", limit=50, offset=0)
 client.agencies.get("<agency id>")
+client.agencies.stats(region="VN")  # size and revenue bands over the directory
 
 # insights
 client.insights.best_time(region="VN")
@@ -86,8 +87,10 @@ client.videos.comments("7300000000000000000", limit=50)
 
 # trends, gifts, gifters
 client.trends.list(region="US", type="hashtag")
+client.trends.get("hashtag", "SEAGames31", region="VN")  # 90-day history, sample videos
 client.gifts.list(q="rose", min_coins=1, max_coins=100, sort="coins")
 client.gifters.list(window="7d", segment="whale", region="VN")
+client.gifters.get("6987001122334455667", window="30d")  # user id or handle
 
 # live
 client.live.sessions(creator_unique_id="linh.live", limit=50)
@@ -99,6 +102,15 @@ client.live.refresh("linh.live")  # 202 {"queued": true, "jobId": ...}
 client.live.playback("linh.live")  # needs the live:stream scope
 chat = client.live.comments("linh.live")
 newer = client.live.comments("linh.live", after=chat["cursor"])
+
+# live: the watchlist board and a followed creator's LIVE page
+client.live.board(scope="today", roster_status="active")
+client.live.creator("linh.live", scope="today")  # GET /v1/creators/{uid}/live
+client.live.battles("linh.live", scope="7d")  # PK battles: current, list, record
+client.live.battle("linh.live", "<battle id>")  # score timeline, lead changes, donors
+client.live.rivals("linh.live")  # PK opponents (API default scope 30d)
+client.live.gifter_gifts("linh.live", "<gifter user id>", scope="30d")  # paged
+client.live.gift_senders("linh.live", "<gift id>", from_="2026-11-01", to="2026-11-02")
 
 # alerts
 created = client.alerts.create_rule(
@@ -132,8 +144,49 @@ client.account.usage(limit=50)
 ```
 
 Type hints list the accepted enum values (for example `period: "current" | "history"`), and
-`toktokdata.AlertRuleInput` describes the alert rule body. Any route can also be called
+`toktokdata.AlertRuleInput` describes the alert rule body (event types include
+`diamond_spike` and `trend_new`). Any route can also be called
 directly with `client.request("GET", "/v1/...", query={...})`.
+
+### Time ranges (`scope`, `from_`, `to`)
+
+`live.creator`, `live.battles`, `live.rivals`, `live.gifter_gifts` and `live.gift_senders`
+take a `scope` (`"live"`, `"1h"`, `"today"`, `"7d"`, `"30d"`, `"all"`) or a custom range.
+`from` is a Python keyword, so the start of the range is the argument **`from_`**; it is sent
+as the query parameter `from`. `to` keeps its name. Both take an ISO 8601 string or a
+`datetime` (sent with `isoformat()`), and the API needs both together.
+
+```python
+import datetime as dt
+
+utc = dt.timezone.utc
+client.live.creator(
+    "linh.live",
+    from_=dt.datetime(2026, 11, 1, 12, tzinfo=utc),
+    to=dt.datetime(2026, 11, 1, 18, tzinfo=utc),
+)
+```
+
+## Plan limits
+
+Plans differ in how far back they see and which tables they show in full. Both come back as
+data, not errors, so there is nothing to retry:
+
+- Lists are clamped to the plan's history window (Free 7 days, Starter 90, Pro 180,
+  Agency 365, Enterprise unlimited).
+- A table reserved for a higher plan returns its first rows plus a `teaser` block
+  `{"rows", "total", "requiredTier"}` (typed as `toktokdata.Teaser`); it is `None` when the
+  plan sees everything.
+
+```python
+page = client.live.gift_senders("linh.live", "5655")
+teaser = page["data"].get("teaser")
+if teaser:
+    print(f"showing {teaser['rows']} of {teaser['total']}; {teaser['requiredTier']} shows all")
+```
+
+Reading one record by id that is older than the window (for example `live.session`) raises a
+`403` with code `history_window_exceeded`; see `is_plan_limit` below.
 
 ## Errors
 
@@ -150,9 +203,11 @@ except TokTokDataError as err:
         print("credits reset at", err.details.get("resetAt"))
     elif err.is_rate_limited:  # 429 (incl. daily_quota_exceeded)
         print("retry in", err.retry_after, "s")
-    elif err.is_forbidden:  # 403 insufficient_scope / module_not_entitled
+    elif err.is_plan_limit:  # 403 module_not_entitled / history_window_exceeded
+        print("needs plan", err.details.get("requiredTier"))
+    elif err.is_forbidden:  # any other 403, e.g. insufficient_scope (key lacks a scope)
         ...
-    elif err.is_unauthorized:  # 401
+    elif err.is_unauthorized:  # 401, incl. account_suspended / account_deleted
         ...
     elif err.is_not_found:  # 404
         ...
@@ -166,7 +221,16 @@ except TokTokDataError as err:
 | `request_id` | Quote it to support |
 | `retryable` | The API's hint whether a retry may succeed |
 | `retry_after` | Seconds from the `Retry-After` header, or `None` |
-| `details` | The whole error envelope (for example `resetAt`) |
+| `details` | The whole error envelope (for example `resetAt`, `historyWindowDays`, `requiredTier`) |
+
+| Helper | True for |
+|---|---|
+| `is_rate_limited` | `429` (per second, per minute, or `daily_quota_exceeded`) |
+| `is_payment_required` | `402` `credit_cap_exceeded` |
+| `is_forbidden` | every `403`: `insufficient_scope`, `module_not_entitled`, `history_window_exceeded` |
+| `is_plan_limit` | `403` with `module_not_entitled` or `history_window_exceeded`: upgrade the plan, a retry does not help. `history_window_exceeded` carries `historyWindowDays` and `requiredTier` |
+| `is_unauthorized` | every `401`: missing, unknown or revoked key, `account_suspended`, `account_deleted` |
+| `is_not_found` | `404` |
 
 `PendingTimeoutError` (a subclass) is raised when a 202 read or an export is still not ready
 after the wait; `WebhookVerificationError` (a subclass) by `verify_webhook`.
@@ -227,6 +291,8 @@ for page in client.live.iter_sessions(creator_unique_id="linh.live", limit=100):
 | `videos.iter_comments(video_id, ...)` | `data.comments` |
 | `live.iter_sessions(...)` | `data.items` |
 | `live.iter_performance(uid, ...)` | `data.items` |
+| `live.iter_gifter_gifts(uid, gifter_id, ...)` | `data.items` |
+| `live.iter_gift_senders(uid, gift_id, ...)` | `data.items` |
 
 Pages are fetched lazily, one request per page; pass `cursor=` to resume.
 
@@ -307,7 +373,7 @@ headers, body, timeout) -> TransportResponse` and `close()`). Pass your own with
 
 ## Roadmap
 
-- An async client (`AsyncTokTokData`) is planned; v0.1 is synchronous only. In async code, call
+- An async client (`AsyncTokTokData`) is planned; v0.2 is synchronous only. In async code, call
   the client through `asyncio.to_thread(...)` for now.
 
 ## Development

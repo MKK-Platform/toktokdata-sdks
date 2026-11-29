@@ -33,3 +33,8 @@ class Agencies(Resource):
     def get(self, agency_id: str) -> JSONDict:
         """``GET /v1/agencies/{agency_id}``."""
         return self._client._get(f"/v1/agencies/{seg(agency_id, 'agency_id')}")
+
+    def stats(self, *, region: str | None = None) -> JSONDict:
+        """Counts over the agency directory (agencies, size and revenue bands), optionally for
+        one region: ``GET /v1/agencies/stats``."""
+        return self._client._get("/v1/agencies/stats", {"region": region})

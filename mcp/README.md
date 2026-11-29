@@ -2,8 +2,9 @@
 
 A local [Model Context Protocol](https://modelcontextprotocol.io) server for the
 [toktokdata.live](https://toktokdata.live) API. It gives Claude, Cursor, VS Code, Windsurf and other
-MCP clients 30 read-only tools: official TikTok LIVE rankings, creator profiles and follow graph,
-recorded LIVE sessions, gifts, gifters, agencies, trends and your credit usage.
+MCP clients 40 read-only tools: official TikTok LIVE rankings, creator profiles and follow graph,
+recorded LIVE sessions, the watchlist live board, creator LIVE pages, PK battles and rivals, gifts,
+gifters, agencies, trends and your credit usage.
 
 It runs on your machine over stdio (`npx -y @toktokdata.live/mcp`), talks to `https://api.toktokdata.live`
 with your API key, and never writes anything: no alerts, exports, refreshes or video playback.
@@ -13,7 +14,7 @@ with your API key, and never writes anything: no alerts, exports, refreshes or v
 1. Create an API key in the toktokdata.live dashboard (**Settings → API keys**) with the scopes of the
    tools you want (see [Tools](#tools)). Keys look like `ttk_live_<id>_<secret>`.
 2. Add the server to your client with the key in `TOKTOKDATA_API_KEY` (snippets below).
-3. Restart the client. The server prints `toktokdata MCP ready: 30 tools, base https://api.toktokdata.live`
+3. Restart the client. The server prints `toktokdata MCP ready: 40 tools, base https://api.toktokdata.live`
    to stderr (the client's MCP log).
 
 Requires Node.js 20 or newer.
@@ -124,24 +125,34 @@ nothing.
 | `creators_changes` | `GET /v1/creators/{uid}/changes` | `creator:read` | credits |
 | `creators_followers` | `GET /v1/creators/{uid}/followers` (waits on 202) | `creator:read` | credits |
 | `creators_following` | `GET /v1/creators/{uid}/following` (waits on 202) | `creator:read` | credits |
-| `creators_gifters` | `GET /v1/creators/{uid}/gifters` (Pro plan) | `gifter:read` | credits |
+| `creators_gifters` | `GET /v1/creators/{uid}/gifters` (first 5 rows below Pro) | `gifter:read` | credits |
 | `creators_insights` | `GET /v1/creators/{uid}/insights` | `creator:read` | credits |
 | `creators_videos` | `GET /v1/creators/{uid}/videos` | `content:read` | credits |
 | `agencies_list` | `GET /v1/agencies` | `creator:read` | credits |
 | `agencies_get` | `GET /v1/agencies/{agency_id}` | `creator:read` | credits |
+| `agencies_stats` | `GET /v1/agencies/stats` | `creator:read` | credits |
 | `insights_best_time` | `GET /v1/insights/best-time` | `creator:read` | credits |
 | `insights_presence` | `GET /v1/insights/presence` | `creator:read` | credits |
 | `videos_get` | `GET /v1/videos/{video_id}` | `content:read` | credits |
 | `videos_comments` | `GET /v1/videos/{video_id}/comments` (waits on 202) | `content:read` | credits |
 | `trends_list` | `GET /v1/trends` | `trend:read` | credits |
+| `trends_get` | `GET /v1/trends/{trend_type}/{trend_id}` | `trend:read` | credits |
 | `gifts_list` | `GET /v1/gifts` | `live:read` | credits |
-| `gifters_list` | `GET /v1/gifters` (Pro plan) | `gifter:read` | credits |
+| `gifters_list` | `GET /v1/gifters` (first 5 rows below Pro) | `gifter:read` | credits |
+| `gifters_get` | `GET /v1/gifters/{gifter_user_id}` | `gifter:read` | credits |
 | `live_sessions` | `GET /v1/live/sessions` | `live:read` | credits |
 | `live_session` | `GET /v1/live/sessions/{session_id}` | `live:read` | credits |
 | `live_session_timeline` | `GET /v1/live/sessions/{session_id}/timeline` | `live:read` | credits |
 | `live_sessions_compare` | `GET /v1/live/sessions/compare` | `live:read` | credits |
 | `live_performance` | `GET /v1/live/creators/{uid}/performance` | `live:read` | credits |
 | `live_comments` | `GET /v1/live/creators/{uid}/comments` | `live:read` | free |
+| `live_board` | `GET /v1/live/board` | `live:read` | credits |
+| `creators_live` | `GET /v1/creators/{uid}/live` | `live:read` | credits |
+| `creators_battles` | `GET /v1/creators/{uid}/battles` | `live:read` | credits |
+| `creators_battle` | `GET /v1/creators/{uid}/battles/{battle_id}` | `live:read` | credits |
+| `creators_rivals` | `GET /v1/creators/{uid}/rivals` | `live:read` | credits |
+| `creators_gifter_gifts` | `GET /v1/creators/{uid}/gifters/{gifter_id}/gifts` (first 5 rows below Pro) | `gifter:read` | credits |
+| `creators_gift_senders` | `GET /v1/creators/{uid}/gifts/{gift_id}/senders` (first 5 rows below Pro) | `gifter:read` | credits |
 | `account_usage` | `GET /v1/usage` | `keys:manage` | free |
 | `account_entitlements` | `GET /v1/entitlements` | `keys:manage` | free |
 
@@ -152,14 +163,27 @@ A key for everything needs `rank:read`, `creator:read`, `content:read`, `gifter:
 Parameter names, enums and limits follow the [OpenAPI spec](../openapi/openapi.json). Paged tools
 return one page; pass `data.nextCursor` back as `cursor` for the next one.
 
+The creator LIVE tools (`creators_live`, `creators_battles`, `creators_rivals`,
+`creators_gifter_gifts`, `creators_gift_senders`) take a `scope` (`live`, `1h`, `today`, `7d`, `30d`,
+`all`; `creators_rivals` defaults to `30d`, the others to `live`) or a custom `from` + `to` (ISO 8601).
+`live_board` takes `scope` `today` (default), `7d` or `30d`. They only answer for creators the
+workspace follows.
+
+Plan limits come back as data, not errors: lists stop at the plan's history window (Free 7 days,
+Starter 90, Pro 180, Agency 365, Enterprise unlimited), and tables reserved for a higher tier return
+their first rows with a `teaser` block (`rows`, `total`, `requiredTier`).
+
 ## When something goes wrong
 
 Tools answer with a short explanation (`isError: true`) instead of failing:
 
 - **No key**: how to set `TOKTOKDATA_API_KEY`.
-- **401**: the key was rejected.
+- **401**: the key was rejected, or its account is suspended (`account_suspended`) or deleted
+  (`account_deleted`).
 - **402**: the workspace is out of credits, with the reset time.
-- **403**: the key lacks the tool's scope (named), or the plan lacks the feature.
+- **403**: the key lacks the tool's scope (named), the plan lacks the feature, or the data is older
+  than the plan's history window (`history_window_exceeded`: the window in days and the tier that
+  reaches it are named).
 - **429**: rate limited, with the retry time.
 - **Still collecting (202)**: creator lookups and comment or follower collection can take longer than
   the wait budget; the tool says how many seconds to wait before calling it again (not an error).

@@ -37,31 +37,71 @@ def test_envelope_is_mapped(transport: FakeTransport, clock: FakeClock) -> None:
     assert "req-123" in str(err)
 
 
+HELPERS = (
+    "is_rate_limited",
+    "is_payment_required",
+    "is_forbidden",
+    "is_plan_limit",
+    "is_unauthorized",
+    "is_not_found",
+)
+
+
 @pytest.mark.parametrize(
-    ("status", "code", "helper"),
+    ("status", "code", "expected"),
     [
-        (401, "invalid_api_key", "is_unauthorized"),
-        (403, "insufficient_scope", "is_forbidden"),
-        (403, "module_not_entitled", "is_forbidden"),
-        (404, "not_found", "is_not_found"),
-        (429, "daily_quota_exceeded", "is_rate_limited"),
-        (402, "credit_cap_exceeded", "is_payment_required"),
+        (401, "invalid_api_key", {"is_unauthorized"}),
+        (401, "account_suspended", {"is_unauthorized"}),
+        (401, "account_deleted", {"is_unauthorized"}),
+        (403, "insufficient_scope", {"is_forbidden"}),
+        (403, "module_not_entitled", {"is_forbidden", "is_plan_limit"}),
+        (403, "history_window_exceeded", {"is_forbidden", "is_plan_limit"}),
+        (404, "not_found", {"is_not_found"}),
+        (429, "daily_quota_exceeded", {"is_rate_limited"}),
+        (402, "credit_cap_exceeded", {"is_payment_required"}),
+        # A plan-limit code on another status is not a plan limit.
+        (400, "history_window_exceeded", set()),
     ],
 )
 def test_helpers(
-    transport: FakeTransport, clock: FakeClock, status: int, code: str, helper: str
+    transport: FakeTransport, clock: FakeClock, status: int, code: str, expected: set[str]
 ) -> None:
     transport.add(status, {"code": code, "message": "nope", "retryable": False})
     err = _raise(transport, clock)
-    helpers = [
-        "is_rate_limited",
-        "is_payment_required",
-        "is_forbidden",
-        "is_unauthorized",
-        "is_not_found",
-    ]
-    for name in helpers:
-        assert getattr(err, name) is (name == helper), name
+    assert err.code == code
+    for name in HELPERS:
+        assert getattr(err, name) is (name in expected), name
+
+
+def test_history_window_exceeded_details(transport: FakeTransport, clock: FakeClock) -> None:
+    envelope = {
+        "code": "history_window_exceeded",
+        "message": "This session started before your plan's 7-day history window.",
+        "requestId": "req-9",
+        "retryable": False,
+        "historyWindowDays": 7,
+        "requiredTier": "starter",
+    }
+    transport.add(403, envelope)
+    client = make_client(transport, clock)  # default retries: a 403 is still sent once
+    with pytest.raises(TokTokDataError) as info:
+        client.live.session("s-old")
+    err = info.value
+    assert err.is_plan_limit
+    assert err.is_forbidden
+    assert not err.retryable
+    assert err.details["historyWindowDays"] == 7
+    assert err.details["requiredTier"] == "starter"
+    assert len(transport.calls) == 1
+
+
+def test_plan_limit_without_envelope_is_not_a_plan_limit(
+    transport: FakeTransport, clock: FakeClock
+) -> None:
+    transport.add(403, raw=b"Forbidden")
+    err = _raise(transport, clock)
+    assert err.is_forbidden
+    assert not err.is_plan_limit
 
 
 def test_non_json_error_body(transport: FakeTransport, clock: FakeClock) -> None:

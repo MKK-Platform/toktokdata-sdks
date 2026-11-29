@@ -13,6 +13,7 @@ from ._types import (
     AlertRuleInput,
     JSONDict,
     RateLimit,
+    Teaser,
 )
 from ._version import __version__
 from ._webhooks import sign_webhook, verify_webhook
@@ -24,6 +25,7 @@ __all__ = [
     "JSONDict",
     "PendingTimeoutError",
     "RateLimit",
+    "Teaser",
     "TokTokData",
     "TokTokDataError",
     "Transport",

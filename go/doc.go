@@ -17,8 +17,8 @@
 // Response.Body the raw bytes. Response.Decode unmarshals into your own types.
 //
 // Failed calls return an *APIError (use errors.As, or the helpers
-// IsRateLimited, IsPaymentRequired, IsForbidden, IsUnauthorized and
-// IsNotFound). Requests are retried on network errors (GET only), on 429
+// IsRateLimited, IsPaymentRequired, IsForbidden, IsPlanLimit, IsUnauthorized
+// and IsNotFound). Requests are retried on network errors (GET only), on 429
 // (except daily_quota_exceeded) and on retryable 5xx answers (GET only),
 // honouring Retry-After.
 //

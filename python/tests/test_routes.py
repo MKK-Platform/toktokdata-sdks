@@ -3,6 +3,7 @@ document of the repo when it is available."""
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 from collections.abc import Callable
@@ -169,6 +170,14 @@ ROUTES: list[Route] = [
         {},
         None,
     ),
+    (
+        "/v1/agencies/stats",
+        lambda c: c.agencies.stats(region="VN"),
+        "GET",
+        "/v1/agencies/stats",
+        {"region": "VN"},
+        None,
+    ),
     # insights
     (
         "/v1/insights/best-time",
@@ -206,6 +215,14 @@ ROUTES: list[Route] = [
         None,
     ),
     (
+        "/v1/trends/{trend_type}/{trend_id}",
+        lambda c: c.trends.get("hashtag", "#SEAGames31", region="VN"),
+        "GET",
+        "/v1/trends/hashtag/SEAGames31",
+        {"region": "VN"},
+        None,
+    ),
+    (
         "/v1/gifts",
         lambda c: c.gifts.list(
             q="rose", min_coins=1, max_coins=100, region="VN", sort="name", limit=50
@@ -228,6 +245,14 @@ ROUTES: list[Route] = [
         "GET",
         "/v1/gifters",
         {"window": "7d", "segment": "whale", "region": "VN", "limit": "100"},
+        None,
+    ),
+    (
+        "/v1/gifters/{gifter_user_id}",
+        lambda c: c.gifters.get("@minh.fan", window="30d"),
+        "GET",
+        "/v1/gifters/minh.fan",
+        {"window": "30d"},
         None,
     ),
     # live
@@ -293,6 +318,83 @@ ROUTES: list[Route] = [
         "GET",
         "/v1/live/creators/linh.live/comments",
         {"after": "cur-1"},
+        None,
+    ),
+    (
+        "/v1/live/board",
+        lambda c: c.live.board(scope="7d", roster_status="active", group="none"),
+        "GET",
+        "/v1/live/board",
+        {"scope": "7d", "rosterStatus": "active", "group": "none"},
+        None,
+    ),
+    (
+        "/v1/creators/{uid}/live",
+        lambda c: c.live.creator(
+            "@linh.live",
+            scope="today",
+            from_="2026-11-01T00:00:00Z",
+            to=dt.datetime(2026, 11, 2, 12, 0, tzinfo=dt.timezone.utc),
+        ),
+        "GET",
+        "/v1/creators/linh.live/live",
+        {"scope": "today", "from": "2026-11-01T00:00:00Z", "to": "2026-11-02T12:00:00+00:00"},
+        None,
+    ),
+    (
+        "/v1/creators/{uid}/battles",
+        lambda c: c.live.battles("linh.live", scope="7d", from_="2026-11-01", to="2026-11-02"),
+        "GET",
+        "/v1/creators/linh.live/battles",
+        {"scope": "7d", "from": "2026-11-01", "to": "2026-11-02"},
+        None,
+    ),
+    (
+        "/v1/creators/{uid}/battles/{battle_id}",
+        lambda c: c.live.battle("linh.live", "7711157793855785734"),
+        "GET",
+        "/v1/creators/linh.live/battles/7711157793855785734",
+        {},
+        None,
+    ),
+    (
+        "/v1/creators/{uid}/rivals",
+        lambda c: c.live.rivals("linh.live", scope="all", from_="2026-10-01", to="2026-11-01"),
+        "GET",
+        "/v1/creators/linh.live/rivals",
+        {"scope": "all", "from": "2026-10-01", "to": "2026-11-01"},
+        None,
+    ),
+    (
+        "/v1/creators/{uid}/gifters/{gifter_id}/gifts",
+        lambda c: c.live.gifter_gifts(
+            "linh.live",
+            "6987001122334455667",
+            scope="30d",
+            from_="2026-11-01",
+            to="2026-11-02",
+            cursor="c",
+            limit=100,
+        ),
+        "GET",
+        "/v1/creators/linh.live/gifters/6987001122334455667/gifts",
+        {"scope": "30d", "from": "2026-11-01", "to": "2026-11-02", "cursor": "c", "limit": "100"},
+        None,
+    ),
+    (
+        "/v1/creators/{uid}/gifts/{gift_id}/senders",
+        lambda c: c.live.gift_senders(
+            "linh.live",
+            "5655",
+            scope="1h",
+            from_="2026-11-01",
+            to="2026-11-02",
+            cursor="c",
+            limit=1,
+        ),
+        "GET",
+        "/v1/creators/linh.live/gifts/5655/senders",
+        {"scope": "1h", "from": "2026-11-01", "to": "2026-11-02", "cursor": "c", "limit": "1"},
         None,
     ),
     # alerts
@@ -425,7 +527,7 @@ def test_every_public_operation_is_covered() -> None:
     ops = _public_operations()
     covered = {(r[2], r[0]) for r in ROUTES}
     assert covered == set(ops), {"missing": set(ops) - covered, "extra": covered - set(ops)}
-    assert len(ops) == 45
+    assert len(ops) == 55
 
 
 @pytest.mark.skipif(not OPENAPI.exists(), reason="openapi/openapi.json is not next to the SDK")
@@ -445,3 +547,35 @@ def test_query_names_exist_in_openapi() -> None:
         assert set(query) == names, (template, names - set(query))
         path_params = re.findall(r"{(\w+)}", template)
         assert path_params == [p["name"] for p in op.get("parameters", []) if p.get("in") == "path"]
+
+
+def _query_enum(op: dict[str, Any], name: str) -> set[str]:
+    for p in op.get("parameters", []):
+        if p.get("in") == "query" and p["name"] == name:
+            return set(p["schema"]["enum"])
+    raise AssertionError(name)
+
+
+@pytest.mark.skipif(not OPENAPI.exists(), reason="openapi/openapi.json is not next to the SDK")
+def test_literal_types_match_openapi_enums() -> None:
+    from typing import get_args
+
+    from toktokdata import _types
+
+    ops = _public_operations()
+    body = ops[("POST", "/v1/alerts/rules")]["requestBody"]["content"]["application/json"]
+    event_enum = set(body["schema"]["properties"]["eventTypes"]["items"]["enum"])
+    assert set(get_args(_types.AlertEventType)) == event_enum
+    for template in (
+        "/v1/creators/{uid}/live",
+        "/v1/creators/{uid}/battles",
+        "/v1/creators/{uid}/rivals",
+        "/v1/creators/{uid}/gifters/{gifter_id}/gifts",
+        "/v1/creators/{uid}/gifts/{gift_id}/senders",
+    ):
+        assert set(get_args(_types.LiveScope)) == _query_enum(ops[("GET", template)], "scope")
+    board = ops[("GET", "/v1/live/board")]
+    assert set(get_args(_types.BoardScope)) == _query_enum(board, "scope")
+    assert set(get_args(_types.RosterStatus)) == _query_enum(board, "rosterStatus")
+    gifter = ops[("GET", "/v1/gifters/{gifter_user_id}")]
+    assert set(get_args(_types.GifterWindow)) == _query_enum(gifter, "window")

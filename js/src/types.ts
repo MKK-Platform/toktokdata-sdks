@@ -234,6 +234,10 @@ export type AlertEventType =
   | "league_change"
   | "diamond_target"
   | "follower_milestone"
+  /** Checked every 5 min while LIVE: the last hour reached 3x the creator's typical diamonds per hour. */
+  | "diamond_spike"
+  /** A hashtag or sound entered TikTok's Discover list of the rule's `region` (use scope `any`; not in `*`). */
+  | "trend_new"
   | "*";
 
 export interface AlertRuleInput {
@@ -272,6 +276,254 @@ export interface AlertRule {
   }>;
   [key: string]: unknown;
 }
+
+// ---------------------------------------------------------------- plan limits
+
+/**
+ * A table reserved for a higher tier comes back with its first rows and this block
+ * (`null` when the plan sees every row). Nothing to retry: upgrade to `requiredTier` for the rest.
+ */
+export interface Teaser {
+  /** Rows returned. */
+  rows: number;
+  /** Rows the full table has. */
+  total: number | null;
+  /** The lowest plan tier that sees every row (`pro`, ...). */
+  requiredTier: string;
+  [key: string]: unknown;
+}
+
+/** Time range of a creator's LIVE page and its sub-resources. */
+export type LiveScope = "live" | "1h" | "today" | "7d" | "30d" | "all";
+
+/** Time range of the watchlist live board. */
+export type BoardScope = "today" | "7d" | "30d";
+
+/** Roster status filter of the live board (`none`: not on the roster). */
+export type RosterStatus = "active" | "paused" | "left" | "none";
+
+/** `full` on Pro and above, `teaser` (first rows only) or `locked` below. */
+export type GifterAccess = "full" | "teaser" | "locked" | (string & {});
+
+// ---------------------------------------------------------------- trends
+
+/** Lifecycle of a trend on TikTok's Discover list (`dropped` once it left the list). */
+export type TrendStatus = "new" | "rising" | "steady" | "falling" | "cooling" | "dropped" | (string & {});
+
+export interface Trend {
+  trendType: "hashtag" | "sound" | (string & {});
+  /** Hashtag name without `#`, or the sound id. */
+  trendId: string;
+  region: string;
+  title: string | null;
+  rank: number | null;
+  videoCount: number | null;
+  viewCount: number | null;
+  firstSeenAt: string | null;
+  lastRefreshedAt?: string | null;
+  /** Rule-based: `campaign`, `shopping`, `music`, `sports`, ... `other`. */
+  category: string | null;
+  status: TrendStatus;
+  rankChange24h?: number | null;
+  rankChange7d?: number | null;
+  videoChange24h?: number | null;
+  videoChange7d?: number | null;
+  videoChangePct7d?: number | null;
+  viewChange7d?: number | null;
+  daysOnList?: number | null;
+  /** Post time of the newest sample video TikTok shows under the trend. */
+  newestSampleAt?: string | null;
+  description?: string | null;
+  /** 30-day daily video count. */
+  sparkline?: Array<number | null>;
+  [key: string]: unknown;
+}
+
+/** A trend that left the list in the last 7 days. */
+export interface DroppedTrend {
+  trendType: string;
+  trendId: string;
+  region: string;
+  title: string | null;
+  lastRank: number | null;
+  droppedAt: string | null;
+  daysOnList?: number | null;
+  category?: string | null;
+  [key: string]: unknown;
+}
+
+export interface TrendsData {
+  region: string;
+  trends: Trend[];
+  dropped?: DroppedTrend[];
+  /** Regions with a collected list. */
+  regions?: string[];
+  summary?: { total: number; statuses: Record<string, number>; categories: Record<string, number>; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface TrendDetail extends Trend {
+  /** False once the trend left the list (`status` is then `dropped`). */
+  onList: boolean;
+  samples: Array<{ videoId: string; createdAt: string | null; caption: string | null; [key: string]: unknown }>;
+  /** Daily history over 90 days, oldest first. */
+  history: Array<{ date: string; rank: number | null; videoCount: number | null; viewCount: number | null; [key: string]: unknown }>;
+}
+
+// ---------------------------------------------------------------- gifters
+
+export interface GifterListData {
+  gifters: JsonObject[];
+  /** First rows only below the Pro plan; `null` on Pro and above. */
+  teaser?: Teaser | null;
+  [key: string]: unknown;
+}
+
+// ---------------------------------------------------------------- live pages
+
+export interface LiveBoardData {
+  scope: BoardScope | (string & {});
+  from: string | null;
+  timeZone: string;
+  gifterAccess: GifterAccess;
+  kpis: JsonObject;
+  creators: JsonObject[];
+  [key: string]: unknown;
+}
+
+export interface CreatorLiveData {
+  scope: LiveScope | (string & {});
+  from: string | null;
+  to: string | null;
+  timeZone: string;
+  gifterAccess: GifterAccess;
+  /** First 5 gifters only below the Pro plan; `null` on Pro and above. */
+  giftersTeaser: Teaser | null;
+  creator: JsonObject;
+  kpis: JsonObject;
+  series: unknown;
+  gifters: JsonObject[];
+  topGifts: JsonObject[];
+  schedule: unknown;
+  [key: string]: unknown;
+}
+
+export interface BattleHost {
+  uid: string | null;
+  handle: string | null;
+  nickname: string | null;
+  avatarUrl: string | null;
+  followed: boolean;
+  /** `null` when never observed. */
+  score: number | null;
+  recorded: boolean;
+  isCreator: boolean;
+  [key: string]: unknown;
+}
+
+export interface BattleTeam {
+  /** Text; a host's user id in a free-for-all. */
+  teamId: string;
+  isCreatorTeam: boolean;
+  score: number | null;
+  rank: number | null;
+  result: "win" | "lose" | "draw" | (string & {}) | null;
+  hosts: BattleHost[];
+  [key: string]: unknown;
+}
+
+/** One PK battle. Scores come from TikTok's battle messages; a score never observed is `null`. */
+export interface Battle {
+  battleId: string;
+  state: "running" | "finished" | (string & {});
+  isLive: boolean;
+  /** `1v1`, `2v2`, `1v3`, `1v1v1v1` (free-for-all). */
+  mode: string;
+  freeForAll: boolean;
+  rank: number | null;
+  startedAt: string | null;
+  endsAt: string | null;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  timeLeftSeconds: number | null;
+  observedFromStart: boolean;
+  result: "win" | "lose" | "draw" | (string & {}) | null;
+  /** The creator's team first, then by rank. */
+  teams: BattleTeam[];
+  [key: string]: unknown;
+}
+
+export interface BattleRecord {
+  won: number;
+  lost: number;
+  drawn: number;
+  noResult: number;
+  [key: string]: unknown;
+}
+
+export interface BattlesData {
+  scope: string;
+  from: string | null;
+  to: string | null;
+  /** The battle running now, or `null`. */
+  current: Battle | null;
+  battles: Battle[];
+  record: BattleRecord;
+  [key: string]: unknown;
+}
+
+export interface BattleDetail extends Battle {
+  gifterAccess: GifterAccess;
+  /** Team scores over time, keyed by `teamId`. */
+  timeline: Array<{ t: string; offsetSeconds: number; scores: Record<string, number | null>; [key: string]: unknown }>;
+  leadChanges: Array<{ t: string; offsetSeconds: number; teamId: string; [key: string]: unknown }>;
+  /** TikTok's top contributors per `teamId` (Pro and above). */
+  donors: Record<string, JsonObject[]> | null;
+}
+
+export interface RivalsData {
+  scope: string;
+  from: string | null;
+  to: string | null;
+  battles: number;
+  items: Array<BattleRecord & {
+    opponent: { uid: string | null; handle: string | null; nickname: string | null; avatarUrl: string | null; followed: boolean; [key: string]: unknown };
+    battles: number;
+    lastBattleAt: string | null;
+    pointsFor: number | null;
+    pointsAgainst: number | null;
+  }>;
+  [key: string]: unknown;
+}
+
+/** A page of a per-gift breakdown (a gifter's gifts, a gift's senders). */
+export interface GiftBreakdownData<T> extends CursorPageData {
+  items: T[];
+  total: number | null;
+  scope: string;
+  /** How much of the scope has a per-gift breakdown. */
+  sessions: { inScope: number; withBreakdown: number; [key: string]: unknown };
+  /** First 5 rows only below the Pro plan; `null` on Pro and above. */
+  teaser?: Teaser | null;
+}
+
+export type GifterGiftsData = GiftBreakdownData<{
+  giftId: string;
+  name: string | null;
+  imageUrl: string | null;
+  count: number;
+  diamonds: number;
+  [key: string]: unknown;
+}>;
+
+export type GiftSendersData = GiftBreakdownData<{
+  gifterId: string;
+  displayName: string | null;
+  level: number | null;
+  count: number;
+  diamonds: number;
+  [key: string]: unknown;
+}>;
 
 /** Rate-limit headers of the last response; a field is `undefined` when its header was absent. */
 export interface RateLimitInfo {

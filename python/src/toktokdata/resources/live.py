@@ -1,17 +1,35 @@
 from __future__ import annotations
 
+import datetime as _dt
 from collections.abc import Iterator, Sequence
+from typing import Any
 
-from .._types import JSONDict
+from .._types import BoardScope, JSONDict, LiveScope, RosterStatus
 from ._base import Resource, seg
+
+TimeBound = str | _dt.datetime
+"""An ISO 8601 string or a ``datetime`` (sent as ``isoformat()``)."""
 
 
 def _uid(uid: str) -> str:
     return seg(uid, "uid", strip_at=True)
 
 
+def _range(
+    scope: LiveScope | None, from_: TimeBound | None, to: TimeBound | None
+) -> dict[str, Any]:
+    # ``from`` is a Python keyword, so the argument is ``from_``; the API name is ``from``.
+    return {"scope": scope, "from": from_, "to": to}
+
+
 class Live(Resource):
-    """LIVE sessions, performance, playback and chat (``/v1/live``)."""
+    """LIVE sessions, performance, playback and chat (``/v1/live``), the watchlist's live
+    board and a followed creator's LIVE page, PK battles, rivals and gift breakdowns.
+
+    Methods with a time range take ``scope`` (``live``, ``1h``, ``today``, ``7d``, ``30d``,
+    ``all``) or a custom range ``from_`` + ``to`` (ISO 8601 strings or datetimes; both are
+    needed). ``from_`` is sent as the query parameter ``from``.
+    """
 
     def sessions(
         self,
@@ -99,3 +117,141 @@ class Live(Resource):
         Pass the previous answer's ``cursor`` as ``after`` to get only newer comments.
         """
         return self._client._get(f"/v1/live/creators/{_uid(uid)}/comments", {"after": after})
+
+    def board(
+        self,
+        *,
+        scope: BoardScope | None = None,
+        roster_status: RosterStatus | None = None,
+        group: str | None = None,
+    ) -> JSONDict:
+        """Every creator on the workspace's watchlist, LIVE ones first, with fleet KPIs:
+        ``GET /v1/live/board``.
+
+        ``group`` is a roster group id (``"none"``: ungrouped).
+        """
+        return self._client._get(
+            "/v1/live/board", {"scope": scope, "rosterStatus": roster_status, "group": group}
+        )
+
+    def creator(
+        self,
+        uid: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+    ) -> JSONDict:
+        """A followed creator's LIVE page (status, KPIs, series, top gifters and gifts,
+        schedule): ``GET /v1/creators/{uid}/live``."""
+        return self._client._get(f"/v1/creators/{_uid(uid)}/live", _range(scope, from_, to))
+
+    def battles(
+        self,
+        uid: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+    ) -> JSONDict:
+        """A followed creator's PK battles (``current``, ``battles``, ``record``):
+        ``GET /v1/creators/{uid}/battles``."""
+        return self._client._get(f"/v1/creators/{_uid(uid)}/battles", _range(scope, from_, to))
+
+    def battle(self, uid: str, battle_id: str) -> JSONDict:
+        """One PK battle with its score timeline, lead changes and donors:
+        ``GET /v1/creators/{uid}/battles/{battle_id}``."""
+        battle = seg(battle_id, "battle_id")
+        return self._client._get(f"/v1/creators/{_uid(uid)}/battles/{battle}")
+
+    def rivals(
+        self,
+        uid: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+    ) -> JSONDict:
+        """The creator's PK opponents with wins, losses and points (API default scope
+        ``30d``): ``GET /v1/creators/{uid}/rivals``."""
+        return self._client._get(f"/v1/creators/{_uid(uid)}/rivals", _range(scope, from_, to))
+
+    def gifter_gifts(
+        self,
+        uid: str,
+        gifter_id: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+        cursor: str | None = None,
+        limit: int | None = None,
+    ) -> JSONDict:
+        """Every gift one gifter sent in the creator's LIVE:
+        ``GET /v1/creators/{uid}/gifters/{gifter_id}/gifts`` (paged; below Pro the first rows
+        with a ``teaser`` block)."""
+        return self._client._get(
+            f"/v1/creators/{_uid(uid)}/gifters/{seg(gifter_id, 'gifter_id')}/gifts",
+            {**_range(scope, from_, to), "cursor": cursor, "limit": limit},
+        )
+
+    def iter_gifter_gifts(
+        self,
+        uid: str,
+        gifter_id: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Iterator[JSONDict]:
+        """Yield every page of :meth:`gifter_gifts`, following ``data.nextCursor``."""
+        _uid(uid)
+        seg(gifter_id, "gifter_id")
+        return self._client._paginate(
+            lambda c: self.gifter_gifts(
+                uid, gifter_id, scope=scope, from_=from_, to=to, cursor=c, limit=limit
+            ),
+            cursor,
+        )
+
+    def gift_senders(
+        self,
+        uid: str,
+        gift_id: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+        cursor: str | None = None,
+        limit: int | None = None,
+    ) -> JSONDict:
+        """Every gifter who sent one gift in the creator's LIVE:
+        ``GET /v1/creators/{uid}/gifts/{gift_id}/senders`` (paged; below Pro the first rows
+        with a ``teaser`` block)."""
+        return self._client._get(
+            f"/v1/creators/{_uid(uid)}/gifts/{seg(gift_id, 'gift_id')}/senders",
+            {**_range(scope, from_, to), "cursor": cursor, "limit": limit},
+        )
+
+    def iter_gift_senders(
+        self,
+        uid: str,
+        gift_id: str,
+        *,
+        scope: LiveScope | None = None,
+        from_: TimeBound | None = None,
+        to: TimeBound | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Iterator[JSONDict]:
+        """Yield every page of :meth:`gift_senders`, following ``data.nextCursor``."""
+        _uid(uid)
+        seg(gift_id, "gift_id")
+        return self._client._paginate(
+            lambda c: self.gift_senders(
+                uid, gift_id, scope=scope, from_=from_, to=to, cursor=c, limit=limit
+            ),
+            cursor,
+        )

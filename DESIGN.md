@@ -25,7 +25,17 @@ Envelope: `{"code","message","requestId","retryable", ...extra}`. Non-JSON error
 produce the error with `code: "http_error"`.
 Helpers: `isRateLimited` (429), `isPaymentRequired` (402, code `credit_cap_exceeded`),
 `isForbidden` (403: `insufficient_scope`, `module_not_entitled`), `isUnauthorized` (401),
-`isNotFound` (404). Plus a distinct timeout error for 202 polling (`PendingTimeoutError`).
+`isNotFound` (404), `isPlanLimit` (403 with code `module_not_entitled` or
+`history_window_exceeded`; the envelope of the latter carries `historyWindowDays` and
+`requiredTier`). A 401 for a suspended or deleted account carries code `account_suspended` or
+`account_deleted`. Plus a distinct timeout error for 202 polling (`PendingTimeoutError`).
+
+## Plan limits in successful responses
+
+A plan's history window (Free 7 days, Starter 90, Pro 180, Agency 365, Enterprise unlimited)
+clamps lists to the window; a read by id of something older is `403 history_window_exceeded`.
+A table reserved for a higher tier returns its first rows with a `teaser` block
+`{rows, total, requiredTier}`. SDKs return both as data (typed where cheap); nothing to retry.
 
 ## 202 "not ready yet"
 
@@ -43,7 +53,7 @@ beyond a cached read. Callers can opt out (`wait: false` / `wait=False` / Go opt
 
 Cursor lists return `data.nextCursor` (null at the end) and accept `cursor` + `limit`:
 creators followers / following, live sessions, live performance, rankings history,
-video comments. Each SDK offers an iterator over pages or items (JS async iterator
+video comments, a gifter's gifts to a creator, the senders of a gift. Each SDK offers an iterator over pages or items (JS async iterator
 `client.paginate(...)` or `for await (const page of client.live.iterSessions(...))`; Python
 generator `iter_*`; Go `Next()`-style iterator or callback). Items live under
 `data.entries`, `data.items` or `data.comments` depending on the route; the
@@ -72,13 +82,16 @@ query params and bodies go in one options/params object (Go: a params struct per
 | | `videos(uid)` | GET /v1/creators/{uid}/videos |
 | agencies | `list({q, region, publicOnly, sort, limit, offset})` | GET /v1/agencies |
 | | `get(agencyId)` | GET /v1/agencies/{agency_id} |
+| | `stats({region})` | GET /v1/agencies/stats |
 | insights | `bestTime({region})` | GET /v1/insights/best-time |
 | | `presence({region, hours})` | GET /v1/insights/presence |
 | videos | `get(videoId)` | GET /v1/videos/{video_id} |
 | | `comments(videoId, {parentCommentId, cursor, limit, wait})` | GET /v1/videos/{video_id}/comments (202 aware, paged) |
 | trends | `list({region, type})` | GET /v1/trends |
+| | `get(trendType, trendId, {region})` | GET /v1/trends/{trend_type}/{trend_id} |
 | gifts | `list({q, minCoins, maxCoins, region, sort, limit})` | GET /v1/gifts |
 | gifters | `list({window, segment, region, limit})` | GET /v1/gifters |
+| | `get(gifterUserId, {window})` | GET /v1/gifters/{gifter_user_id} |
 | live | `sessions({creatorUniqueId, cursor, limit})` | GET /v1/live/sessions (paged) |
 | | `session(sessionId)` | GET /v1/live/sessions/{session_id} |
 | | `timeline(sessionId)` | GET /v1/live/sessions/{session_id}/timeline |
@@ -87,6 +100,13 @@ query params and bodies go in one options/params object (Go: a params struct per
 | | `refresh(uid)` | POST /v1/live/creators/{uid}/refresh |
 | | `playback(uid, {wait})` | GET /v1/live/creators/{uid}/playback (202 aware) |
 | | `comments(uid, {after})` | GET /v1/live/creators/{uid}/comments |
+| | `board({scope, rosterStatus, group})` | GET /v1/live/board |
+| | `creator(uid, {scope, from, to})` | GET /v1/creators/{uid}/live (a creator's LIVE page) |
+| | `battles(uid, {scope, from, to})` | GET /v1/creators/{uid}/battles |
+| | `battle(uid, battleId)` | GET /v1/creators/{uid}/battles/{battle_id} |
+| | `rivals(uid, {scope, from, to})` | GET /v1/creators/{uid}/rivals |
+| | `gifterGifts(uid, gifterId, {scope, from, to, cursor, limit})` | GET /v1/creators/{uid}/gifters/{gifter_id}/gifts (paged) |
+| | `giftSenders(uid, giftId, {scope, from, to, cursor, limit})` | GET /v1/creators/{uid}/gifts/{gift_id}/senders (paged) |
 | alerts | `listRules()` / `createRule(body)` / `updateRule(ruleId, body)` / `deleteRule(ruleId)` / `testRule(ruleId)` | /v1/alerts/rules... |
 | | `fires({ruleId, since, limit})` / `deliveries({ruleId, status, since, limit})` / `stats()` | /v1/alerts/... |
 | exports | `list()` / `create({dataset, board, region, leagueTier, format, rangeDays})` / `get(jobId)` / `download(jobId)` | /v1/exports... |

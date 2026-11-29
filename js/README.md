@@ -91,6 +91,7 @@ await client.creators.videos("linh.live");
 ```ts
 await client.agencies.list({ q: "star", region: "VN", publicOnly: true, sort: "revenue", limit: 50, offset: 0 });
 await client.agencies.get("7012345678901234567");
+await client.agencies.stats({ region: "VN" }); // counts, size and revenue bands
 ```
 
 ### insights (`creator:read`)
@@ -110,10 +111,18 @@ await client.videos.comments("7400000000000000001", { parentCommentId, limit: 50
 ### trends (`trend:read`), gifts (`live:read`), gifters (`gifter:read`)
 
 ```ts
-await client.trends.list({ region: "US", type: "hashtag" });
+const trends = await client.trends.list({ region: "US", type: "hashtag" });
+for (const t of trends.data.trends) console.log(t.rank, t.title, t.status, t.category, t.videoChange7d);
+await client.trends.get("hashtag", "SEAGames31", { region: "VN" }); // 90-day history, sample videos ("#" is dropped)
 await client.gifts.list({ q: "rose", minCoins: 1, maxCoins: 100, region: "VN", sort: "coins", limit: 100 });
 await client.gifters.list({ window: "7d", segment: "whale", region: "VN", limit: 50 });
+await client.gifters.get("6987001122334455667", { window: "30d" }); // one gifter in depth (id or handle)
 ```
+
+A trend's `status` is its lifecycle on TikTok's Discover list: `new` (listed at most 7 days), `rising`,
+`steady`, `falling`, `cooling` (still listed, newest sample video older than 90 days), or `dropped`
+(`trends.get` only, `onList: false`). `trends.list` puts the trends that left the list in the last
+7 days under `data.dropped`.
 
 ### live (`live:read`; `playback` needs `live:stream`)
 
@@ -128,6 +137,23 @@ await client.live.playback("linh.live");                  // signed HLS/FLV URL,
 const chat = await client.live.comments("linh.live");     // free; poll with { after: chat.cursor }
 ```
 
+The watchlist board, a creator's LIVE page and its PK battles (`live:read`; the gift breakdowns need
+`gifter:read`). Creators the workspace does not follow answer 404.
+
+```ts
+await client.live.board({ scope: "today", rosterStatus: "active", group: groupId }); // scope: today | 7d | 30d
+await client.live.creator("linh.live", { scope: "live" });          // live | 1h | today | 7d | 30d | all
+await client.live.creator("linh.live", { from: new Date(Date.now() - 6 * 3600_000), to: new Date() }); // custom range
+const { data } = await client.live.battles("linh.live", { scope: "7d" });
+console.log(data.record, data.current?.teams.map((t) => [t.teamId, t.score]));
+await client.live.battle("linh.live", data.battles[0]!.battleId); // score timeline, lead changes, donors
+await client.live.rivals("linh.live");                            // default scope 30d
+await client.live.gifterGifts("linh.live", gifterId, { scope: "30d", limit: 100 }); // paged
+await client.live.giftSenders("linh.live", "5655", { scope: "today" });           // paged
+```
+
+`from` and `to` (ISO 8601 strings or `Date`s, sent as UTC ISO) replace `scope` and go together.
+
 ### alerts (`webhook:manage`, free)
 
 ```ts
@@ -138,6 +164,10 @@ const { rule, webhookSecrets } = await client.alerts.createRule({
   minDiamondCount: 100,
   channels: [{ channelType: "webhook", target: "https://example.com/hooks/toktokdata" }],
 });
+// diamond_spike: the last hour reached 3x the creator's typical diamonds per hour (checked every 5 min while LIVE).
+await client.alerts.createRule({ name: "Spikes", scope: "watchlist", eventTypes: ["diamond_spike"] });
+// trend_new: a hashtag or sound entered the Discover list of `region` (scope "any"; not included in "*").
+await client.alerts.createRule({ name: "New VN trends", scope: "any", region: "VN", eventTypes: ["trend_new"] });
 await client.alerts.listRules();
 await client.alerts.updateRule(rule.id, { enabled: false });
 await client.alerts.testRule(rule.id);
@@ -179,29 +209,55 @@ Every failure is a `TokTokDataError`:
 | Field | |
 |---|---|
 | `status` | HTTP status, `0` for network errors / timeouts |
-| `code` | e.g. `insufficient_scope`, `credit_cap_exceeded`, `rate_limited`, `http_error` (non-JSON body), `network_error`, `timeout` |
+| `code` | e.g. `insufficient_scope`, `module_not_entitled`, `history_window_exceeded`, `credit_cap_exceeded`, `rate_limited`, `account_suspended`, `http_error` (non-JSON body), `network_error`, `timeout` |
 | `message`, `requestId` | Quote `requestId` to support |
 | `retryable` | Retrying later can succeed |
 | `retryAfter` | Seconds from `Retry-After` |
-| `details` | The whole error envelope (`resetAt` on 402) |
+| `details` | The whole error envelope (`resetAt` on 402, `historyWindowDays` and `requiredTier` on `history_window_exceeded`) |
 
-Helpers: `isUnauthorized` (401), `isPaymentRequired` (402), `isForbidden` (403), `isNotFound` (404),
-`isRateLimited` (429).
+Helpers:
+
+| Helper | When |
+|---|---|
+| `isUnauthorized` | 401: missing or unknown key, or the account is suspended (`account_suspended`) or deleted (`account_deleted`) |
+| `isPaymentRequired` | 402: out of credits (`credit_cap_exceeded`) |
+| `isForbidden` | 403, any reason |
+| `isPlanLimit` | 403 because of the plan: `module_not_entitled` or `history_window_exceeded` (upgrade, do not retry) |
+| `isNotFound` | 404 |
+| `isRateLimited` | 429 |
 
 ```ts
 import { TokTokDataError } from "@toktokdata.live/sdk";
 
 try {
-  await client.gifters.list();
+  await client.live.session(sessionId);
 } catch (error) {
   if (error instanceof TokTokDataError) {
     if (error.isPaymentRequired) console.log("Out of credits until", error.details?.resetAt);
-    else if (error.isForbidden) console.log("Missing scope or plan:", error.code, error.message);
+    else if (error.code === "history_window_exceeded")
+      console.log(`Older than ${error.details?.historyWindowDays} days; needs the ${error.details?.requiredTier} plan`);
+    else if (error.isPlanLimit) console.log("Not in this plan:", error.message);
+    else if (error.isForbidden) console.log("Missing scope:", error.message);
     else if (error.isRateLimited) console.log("Retry in", error.retryAfter, "s");
     else throw error;
   }
 }
 ```
+
+### Plan limits in successful answers
+
+Plan limits are not always errors. Lists stop at the plan's history window (Free 7 days, Starter 90,
+Pro 180, Agency 365, Enterprise unlimited). A table reserved for a higher tier (gifters below Pro, for
+example) returns its first rows with a `teaser` block, `null` when you see every row:
+
+```ts
+const { data } = await client.gifters.list();
+if (data.teaser) console.log(`${data.teaser.rows} of ${data.teaser.total} rows; ${data.teaser.requiredTier} shows all`);
+```
+
+The same block is `data.teaser` on `creators.gifters`, `live.gifterGifts` and `live.giftSenders`, and
+`data.giftersTeaser` on `live.creator`; `gifterAccess` (`full`, `teaser`, `locked`) says the same on
+`live.board` and `live.battle`.
 
 ## Retries
 
@@ -247,7 +303,8 @@ for await (const page of client.paginate((p) => client.creators.followers("linh.
 ```
 
 Built-in iterators: `rankings.iterHistory`, `creators.iterFollowers`, `creators.iterFollowing`,
-`videos.iterComments`, `live.iterSessions`, `live.iterPerformance`.
+`videos.iterComments`, `live.iterSessions`, `live.iterPerformance`, `live.iterGifterGifts`,
+`live.iterGiftSenders`.
 
 ## Rate-limit info
 

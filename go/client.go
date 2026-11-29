@@ -17,7 +17,7 @@ import (
 )
 
 // Version is the SDK version, sent as User-Agent: toktokdata-go/<Version>.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // DefaultBaseURL is the API origin used when neither WithBaseURL nor the
 // TOKTOKDATA_BASE_URL environment variable is set.
@@ -83,7 +83,9 @@ type Client struct {
 	// Gifters wraps /v1/gifters (the gifter leaderboard).
 	Gifters *GiftersService
 
-	// Live wraps /v1/live: recorded sessions, performance, playback, comments.
+	// Live wraps /v1/live and the LIVE routes under /v1/creators/{uid}: recorded
+	// sessions, performance, playback, comments, the live board, a creator's
+	// LIVE page, PK battles and rivals, gift breakdowns.
 	Live *LiveService
 
 	// Alerts wraps /v1/alerts: rules, fires, deliveries, stats.

@@ -23,10 +23,23 @@ var ErrMissingAPIKey = &APIError{
 // timeout. The concrete error is a *PendingTimeoutError.
 var ErrPendingTimeout = errors.New("toktokdata: still pending when the wait timed out")
 
+// Error codes of the API envelope (APIError.Code) that the helpers and
+// callers commonly switch on.
+const (
+	CodeInsufficientScope     = "insufficient_scope"
+	CodeModuleNotEntitled     = "module_not_entitled"
+	CodeHistoryWindowExceeded = "history_window_exceeded"
+	CodeCreditCapExceeded     = "credit_cap_exceeded"
+	CodeDailyQuotaExceeded    = "daily_quota_exceeded"
+	CodeAccountSuspended      = "account_suspended"
+	CodeAccountDeleted        = "account_deleted"
+	CodeHTTPError             = "http_error"
+)
+
 // APIError is returned for every non-2xx answer of the API (and, with Status
 // 0, for ErrMissingAPIKey). Use errors.As to read it, or the helpers
-// IsRateLimited, IsPaymentRequired, IsForbidden, IsUnauthorized and
-// IsNotFound.
+// IsRateLimited, IsPaymentRequired, IsForbidden, IsPlanLimit, IsUnauthorized
+// and IsNotFound.
 type APIError struct {
 	// Status is the HTTP status code, or 0 for an error raised before any
 	// request (ErrMissingAPIKey).
@@ -101,13 +114,30 @@ func IsPaymentRequired(err error) bool {
 }
 
 // IsForbidden reports whether err is a 403 answer: the key lacks the scope
-// ("insufficient_scope") or the plan lacks the feature ("module_not_entitled").
+// ("insufficient_scope"), the plan lacks the feature ("module_not_entitled")
+// or the data is older than the plan's history window
+// ("history_window_exceeded").
 func IsForbidden(err error) bool {
 	return hasStatus(err, http.StatusForbidden)
 }
 
+// IsPlanLimit reports whether err is a 403 answer caused by the plan rather
+// than the key: the plan lacks the feature ("module_not_entitled") or a read
+// by id reaches past the plan's history window ("history_window_exceeded").
+// For the latter, Details["historyWindowDays"] holds the plan's window and
+// Details["requiredTier"] the tier whose window reaches the data. Upgrading
+// the plan, not retrying, makes the call succeed.
+func IsPlanLimit(err error) bool {
+	apiErr, ok := AsAPIError(err)
+	if !ok || apiErr.Status != http.StatusForbidden {
+		return false
+	}
+	return apiErr.Code == CodeModuleNotEntitled || apiErr.Code == CodeHistoryWindowExceeded
+}
+
 // IsUnauthorized reports whether err is a 401 answer: missing, unknown,
-// revoked or expired key.
+// revoked or expired key, or a suspended ("account_suspended") or deleted
+// ("account_deleted") account.
 func IsUnauthorized(err error) bool {
 	return hasStatus(err, http.StatusUnauthorized)
 }

@@ -15,6 +15,12 @@ GifterSegment = Literal["whale", "rising", "regular", "one_time", "occasional"]
 AgencySort = Literal["size", "revenue", "recent", "name"]
 GiftSort = Literal["coins", "name", "recent"]
 TrendType = Literal["hashtag", "sound"]
+LiveScope = Literal["live", "1h", "today", "7d", "30d", "all"]
+"""Time range of a creator's LIVE page and its cards (battles, rivals, gift breakdowns)."""
+BoardScope = Literal["today", "7d", "30d"]
+"""Time range of the totals on ``live.board``."""
+RosterStatus = Literal["active", "paused", "left", "none"]
+"""Roster filter of ``live.board`` (``none``: not on the roster)."""
 DeliveryStatus = Literal["delivered", "failed", "capped"]
 ExportDataset = Literal["live_sessions", "rankings", "watchlist", "recruit_pipeline", "gifters"]
 ExportFormat = Literal["csv", "xlsx"]
@@ -29,6 +35,8 @@ AlertEventType = Literal[
     "league_change",
     "diamond_target",
     "follower_milestone",
+    "diamond_spike",
+    "trend_new",
     "*",
 ]
 AlertChannelType = Literal["webhook", "email", "in_app", "telegram", "discord", "zalo"]
@@ -54,6 +62,16 @@ class AlertRuleInput(TypedDict, total=False):
     minFollowerMilestone: int | None
     enabled: bool
     channels: list[AlertChannelInput]
+
+
+class Teaser(TypedDict):
+    """``teaser`` block of a table reserved for a higher plan: the first ``rows`` of ``total``
+    are returned; ``requiredTier`` is the plan that shows them all. The field is ``None``
+    when the plan sees the whole table."""
+
+    rows: int
+    total: int
+    requiredTier: str
 
 
 def _int_header(headers: Mapping[str, str], name: str) -> int | None:
@@ -105,6 +123,7 @@ __all__ = [
     "AlertEventType",
     "AlertRuleInput",
     "AlertScope",
+    "BoardScope",
     "DeliveryStatus",
     "ExportDataset",
     "ExportFormat",
@@ -112,7 +131,10 @@ __all__ = [
     "GifterSegment",
     "GifterWindow",
     "JSONDict",
+    "LiveScope",
     "RankingPeriod",
     "RateLimit",
+    "RosterStatus",
+    "Teaser",
     "TrendType",
 ]

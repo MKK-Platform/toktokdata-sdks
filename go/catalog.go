@@ -3,6 +3,7 @@ package toktokdata
 import (
 	"context"
 	"net/url"
+	"strings"
 )
 
 // AgenciesService wraps the /v1/agencies endpoints.
@@ -54,6 +55,23 @@ func (s *AgenciesService) Get(ctx context.Context, agencyID string) (*Response, 
 	return s.c.get(ctx, "/v1/agencies/"+segment(agencyID), nil)
 }
 
+// AgenciesStatsParams are the optional parameters of AgenciesService.Stats.
+// Zero values are omitted.
+type AgenciesStatsParams struct {
+	// Region is an ISO 3166-1 alpha-2 code; empty counts every region.
+	Region string
+}
+
+// Stats returns counts over the agency directory: agencies, size and revenue
+// bands as TikTok publishes them (GET /v1/agencies/stats).
+func (s *AgenciesService) Stats(ctx context.Context, params *AgenciesStatsParams) (*Response, error) {
+	q := url.Values{}
+	if params != nil {
+		setString(q, "region", params.Region)
+	}
+	return s.c.get(ctx, "/v1/agencies/stats", q)
+}
+
 // InsightsService wraps the /v1/insights endpoints.
 type InsightsService struct {
 	c *Client
@@ -97,7 +115,7 @@ func (s *InsightsService) Presence(ctx context.Context, params *InsightsPresence
 	return s.c.get(ctx, "/v1/insights/presence", q)
 }
 
-// TrendsService wraps the /v1/trends endpoint.
+// TrendsService wraps the /v1/trends endpoints.
 type TrendsService struct {
 	c *Client
 }
@@ -120,6 +138,33 @@ func (s *TrendsService) List(ctx context.Context, params *TrendsListParams) (*Re
 		setString(q, "type", params.Type)
 	}
 	return s.c.get(ctx, "/v1/trends", q)
+}
+
+// TrendGetParams are the optional parameters of TrendsService.Get. Zero
+// values are omitted.
+type TrendGetParams struct {
+	// Region is a region code (API default US).
+	Region string
+}
+
+// Get returns one trend of a region: the fields of the list, whether it is
+// still listed (onList), its daily history over 90 days and sample videos
+// (GET /v1/trends/{trend_type}/{trend_id}). trendType is "hashtag" or
+// "sound"; trendID is the hashtag name (a leading # is dropped) or the sound
+// id.
+func (s *TrendsService) Get(ctx context.Context, trendType, trendID string, params *TrendGetParams) (*Response, error) {
+	if err := required("trendType", trendType); err != nil {
+		return nil, err
+	}
+	trendID = strings.TrimPrefix(strings.TrimSpace(trendID), "#")
+	if err := required("trendID", trendID); err != nil {
+		return nil, err
+	}
+	q := url.Values{}
+	if params != nil {
+		setString(q, "region", params.Region)
+	}
+	return s.c.get(ctx, "/v1/trends/"+segment(trendType)+"/"+segment(trendID), q)
 }
 
 // GiftsService wraps the /v1/gifts endpoint (the gift catalog).
@@ -163,7 +208,7 @@ func (s *GiftsService) List(ctx context.Context, params *GiftsListParams) (*Resp
 	return s.c.get(ctx, "/v1/gifts", q)
 }
 
-// GiftersService wraps the /v1/gifters endpoint.
+// GiftersService wraps the /v1/gifters endpoints.
 type GiftersService struct {
 	c *Client
 }
@@ -195,6 +240,30 @@ func (s *GiftersService) List(ctx context.Context, params *GiftersListParams) (*
 		setInt(q, "limit", params.Limit)
 	}
 	return s.c.get(ctx, "/v1/gifters", q)
+}
+
+// GifterGetParams are the optional parameters of GiftersService.Get. Zero
+// values are omitted.
+type GifterGetParams struct {
+	// Window is the totals window: "7d" (API default) or "30d".
+	Window string
+}
+
+// Get returns one gifter in depth over the recorded rooms: totals against
+// the previous window, diamonds per day, top creators gifted and, through
+// the creators the workspace follows, a loyalty and habit profile
+// (GET /v1/gifters/{gifter_user_id}). gifterUserID is a TikTok user id or
+// handle (a leading @ is dropped). A suppressed gifter answers 404.
+func (s *GiftersService) Get(ctx context.Context, gifterUserID string, params *GifterGetParams) (*Response, error) {
+	gifterUserID = trimHandle(gifterUserID)
+	if err := required("gifterUserID", gifterUserID); err != nil {
+		return nil, err
+	}
+	q := url.Values{}
+	if params != nil {
+		setString(q, "window", params.Window)
+	}
+	return s.c.get(ctx, "/v1/gifters/"+segment(gifterUserID), q)
 }
 
 // AccountService wraps the account endpoints /v1/entitlements and /v1/usage.

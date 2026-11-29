@@ -7,8 +7,8 @@ creators, recorded LIVE sessions, alerts and exports. Standard library only, Go 
 go get github.com/MKK-Platform/toktokdata-sdks/go
 ```
 
-Releases are tagged per module in this monorepo, so Go module tags look like `go/v0.1.0`
-(`go get github.com/MKK-Platform/toktokdata-sdks/go@v0.1.0` resolves that tag).
+Releases are tagged per module in this monorepo, so Go module tags look like `go/v0.2.0`
+(`go get github.com/MKK-Platform/toktokdata-sdks/go@v0.2.0` resolves that tag).
 
 ## Quickstart
 
@@ -95,6 +95,7 @@ client.Creators.Gifters(ctx, "linh.live", &toktokdata.CreatorGiftersParams{Windo
 // Agencies.
 client.Agencies.List(ctx, &toktokdata.AgenciesListParams{Region: "VN", Sort: "revenue"})
 client.Agencies.Get(ctx, "7000000000000000000")
+client.Agencies.Stats(ctx, &toktokdata.AgenciesStatsParams{Region: "VN"})
 
 // Insights.
 client.Insights.BestTime(ctx, &toktokdata.InsightsBestTimeParams{Region: "VN"})
@@ -106,8 +107,10 @@ client.Videos.Comments(ctx, "7300000000000000001", &toktokdata.VideoCommentsPara
 
 // Trends, gifts, gifters.
 client.Trends.List(ctx, &toktokdata.TrendsListParams{Region: "US", Type: "hashtag"})
+client.Trends.Get(ctx, "hashtag", "SEAGames31", &toktokdata.TrendGetParams{Region: "VN"}) // or "sound", soundID
 client.Gifts.List(ctx, &toktokdata.GiftsListParams{MinCoins: 100, Sort: "coins"})
 client.Gifters.List(ctx, &toktokdata.GiftersListParams{Window: "7d", Segment: "whale", Region: "VN"})
+client.Gifters.Get(ctx, "6987001122334455667", &toktokdata.GifterGetParams{Window: "30d"})
 
 // Live: sessions, one session, timeline, compare, performance, refresh, playback, chat.
 client.Live.Sessions(ctx, &toktokdata.LiveSessionsParams{CreatorUniqueID: "linh.live"})
@@ -119,11 +122,21 @@ client.Live.Refresh(ctx, "linh.live")                 // 202 queued, returned as
 client.Live.Playback(ctx, "linh.live", nil)           // needs live:stream, 202 aware
 client.Live.Comments(ctx, "linh.live", &toktokdata.LiveCommentsParams{After: "cursor"})
 
+// Live: the watchlist's live board, and a followed creator's LIVE page, PK battles, rivals and
+// gift breakdowns. Scope is "live", "1h", "today", "7d", "30d" or "all"; or set From + To (ISO 8601).
+client.Live.Board(ctx, &toktokdata.LiveBoardParams{Scope: "today", RosterStatus: "active"})
+client.Live.Creator(ctx, "linh.live", &toktokdata.LiveCreatorParams{Scope: "today"})
+client.Live.Battles(ctx, "linh.live", &toktokdata.LiveBattlesParams{Scope: "7d"})
+client.Live.Battle(ctx, "linh.live", "battle-id")
+client.Live.Rivals(ctx, "linh.live", &toktokdata.LiveRivalsParams{From: "2026-11-01T00:00:00Z", To: "2026-11-08T00:00:00Z"})
+client.Live.GifterGifts(ctx, "linh.live", "6987001122334455667", &toktokdata.LiveGifterGiftsParams{Scope: "30d"}) // paged
+client.Live.GiftSenders(ctx, "linh.live", "5655", &toktokdata.LiveGiftSendersParams{Scope: "today", Limit: 100})  // paged
+
 // Alerts.
 client.Alerts.CreateRule(ctx, &toktokdata.AlertRuleParams{
 	Name:            "Big gifts",
 	CreatorUniqueID: toktokdata.String("linh.live"),
-	EventTypes:      []string{"gift"},
+	EventTypes:      []string{toktokdata.AlertEventGift, toktokdata.AlertEventDiamondSpike},
 	MinDiamondCount: toktokdata.Int(1000),
 	Channels:        []toktokdata.AlertChannel{{ChannelType: "webhook", Target: "https://example.com/hook"}},
 })
@@ -159,14 +172,51 @@ _, err := client.Gifters.List(ctx, nil)
 switch {
 case toktokdata.IsRateLimited(err):     // 429
 case toktokdata.IsPaymentRequired(err): // 402, e.g. credit_cap_exceeded (Details["resetAt"])
-case toktokdata.IsForbidden(err):       // 403, insufficient_scope or module_not_entitled
-case toktokdata.IsUnauthorized(err):    // 401
+case toktokdata.IsPlanLimit(err):       // 403, module_not_entitled or history_window_exceeded
+case toktokdata.IsForbidden(err):       // 403, any other code, e.g. insufficient_scope
+case toktokdata.IsUnauthorized(err):    // 401, also account_suspended / account_deleted
 case toktokdata.IsNotFound(err):        // 404
 case err != nil:
 	var apiErr *toktokdata.APIError
 	if errors.As(err, &apiErr) {
 		log.Printf("%d %s: %s (request %s)", apiErr.Status, apiErr.Code, apiErr.Message, apiErr.RequestID)
 	}
+}
+```
+
+`IsForbidden` is true for every `403`, so test `IsPlanLimit` first. The common codes are
+constants: `CodeInsufficientScope`, `CodeModuleNotEntitled`, `CodeHistoryWindowExceeded`,
+`CodeCreditCapExceeded`, `CodeDailyQuotaExceeded`, `CodeAccountSuspended`, `CodeAccountDeleted`
+and `CodeHTTPError`.
+
+### Plan limits
+
+A plan's history window (Free 7 days, Starter 90, Pro 180, Agency 365, Enterprise unlimited)
+clamps lists to the window. A read by id of something older (a LIVE session, a battle) fails with
+`403 history_window_exceeded`; `IsPlanLimit` is true and the envelope says how far the plan reaches
+and which tier reaches the data:
+
+```go
+_, err := client.Live.Session(ctx, "session-id")
+if apiErr, ok := toktokdata.AsAPIError(err); ok && apiErr.Code == toktokdata.CodeHistoryWindowExceeded {
+	fmt.Println(apiErr.Details["historyWindowDays"], apiErr.Details["requiredTier"])
+}
+```
+
+A table reserved for a higher tier (a gifter's gifts, a gift's senders, the gifters of a creator's
+LIVE page below Pro) still answers `200` with its first rows and a `teaser` block
+`{rows, total, requiredTier}` (`null` when the plan sees everything). Decode it with
+`toktokdata.Teaser`:
+
+```go
+var page struct {
+	Items  []json.RawMessage  `json:"items"`
+	Teaser *toktokdata.Teaser `json:"teaser"`
+}
+resp, _ := client.Live.GiftSenders(ctx, "linh.live", "5655", nil)
+resp.Decode(&page)
+if page.Teaser != nil {
+	fmt.Printf("%d of %d rows, %s shows all\n", page.Teaser.Rows, page.Teaser.Total, page.Teaser.RequiredTier)
 }
 ```
 
@@ -204,8 +254,8 @@ if err == nil && resp.IsPending() {
 ## Pagination
 
 Cursor-paged lists have an `Iter` variant that yields whole pages: `Live.SessionsIter`,
-`Live.PerformanceIter`, `Rankings.HistoryIter`, `Creators.FollowersIter`, `Creators.FollowingIter`,
-`Videos.CommentsIter`.
+`Live.PerformanceIter`, `Live.GifterGiftsIter`, `Live.GiftSendersIter`, `Rankings.HistoryIter`,
+`Creators.FollowersIter`, `Creators.FollowingIter`, `Videos.CommentsIter`.
 
 ```go
 it := client.Live.SessionsIter(ctx, &toktokdata.LiveSessionsParams{CreatorUniqueID: "linh.live", Limit: 100})

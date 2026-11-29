@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from conftest import FakeClock, FakeTransport
 from toktokdata import TokTokData
 
@@ -85,3 +87,45 @@ def test_repeated_cursor_stops(client: TokTokData, transport: FakeTransport) -> 
 def test_missing_data_stops(client: TokTokData, transport: FakeTransport) -> None:
     transport.add(200, {"unexpected": True})
     assert list(client.live.iter_sessions()) == [{"unexpected": True}]
+
+
+def test_iter_gifter_gifts_keeps_range(client: TokTokData, transport: FakeTransport) -> None:
+    transport.add(200, page([{"giftId": "5655"}], "c2"))
+    transport.add(200, page([{"giftId": "5269"}], None))
+    pages = list(
+        client.live.iter_gifter_gifts(
+            "@linh.live", "6987", scope="today", from_="2026-11-01", to="2026-11-02", limit=1
+        )
+    )
+    assert [p["data"]["items"][0]["giftId"] for p in pages] == ["5655", "5269"]
+    assert all(c.path == "/v1/creators/linh.live/gifters/6987/gifts" for c in transport.calls)
+    assert [c.query for c in transport.calls] == [
+        {"scope": "today", "from": "2026-11-01", "to": "2026-11-02", "limit": "1"},
+        {"scope": "today", "from": "2026-11-01", "to": "2026-11-02", "limit": "1", "cursor": "c2"},
+    ]
+
+
+def test_iter_gift_senders_follows_next_cursor(
+    client: TokTokData, transport: FakeTransport
+) -> None:
+    transport.add(200, page([{"gifterId": "1"}], "c2"))
+    transport.add(200, page([{"gifterId": "2"}], None))
+    pages = list(client.live.iter_gift_senders("linh.live", "5655", scope="7d", cursor="c1"))
+    assert len(pages) == 2
+    assert all(c.path == "/v1/creators/linh.live/gifts/5655/senders" for c in transport.calls)
+    assert [c.query for c in transport.calls] == [
+        {"scope": "7d", "cursor": "c1"},
+        {"scope": "7d", "cursor": "c2"},
+    ]
+
+
+def test_new_iterators_reject_empty_ids_before_any_request(
+    client: TokTokData, transport: FakeTransport
+) -> None:
+    with pytest.raises(ValueError, match="gifter_id"):
+        client.live.iter_gifter_gifts("linh.live", "")
+    with pytest.raises(ValueError, match="gift_id"):
+        client.live.iter_gift_senders("linh.live", " ")
+    with pytest.raises(ValueError, match="uid"):
+        client.live.iter_gift_senders("@", "5655")
+    assert transport.calls == []

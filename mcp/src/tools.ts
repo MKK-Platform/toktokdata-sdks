@@ -60,6 +60,29 @@ const period = z
   .optional()
   .describe("Billing period start, `YYYY-MM-01`; defaults to the current one.");
 const sessionId = z.string().min(1).describe("Session id from `live_sessions`.");
+const liveScope = (fallback: "live" | "30d") =>
+  z
+    .enum(["live", "1h", "today", "7d", "30d", "all"])
+    .optional()
+    .describe(
+      `Time range (default \`${fallback}\`): \`live\` is the running session (else the last one), \`1h\`, \`today\`, ` +
+        "`7d`, `30d` or `all`. Ignored when `from` and `to` are given.",
+    );
+const isoDate = (what: string) =>
+  z
+    .string()
+    .min(1)
+    .refine((value) => !Number.isNaN(Date.parse(value)), "Use an ISO 8601 date-time, e.g. 2026-11-22T17:00:00Z")
+    .optional()
+    .describe(`${what} (ISO 8601, e.g. \`2026-11-22T17:00:00Z\`); give \`from\` and \`to\` together.`);
+const rangeParams = (fallback: "live" | "30d") => ({
+  scope: liveScope(fallback),
+  from: isoDate("Custom range start"),
+  to: isoDate("Custom range end"),
+});
+const followedOnly = "Only for creators the workspace follows (otherwise 404).";
+const teaserNote =
+  "Below the Pro plan only the first 5 rows come back, with `teaser` ({rows, total, requiredTier}); `teaser: null` on Pro and above.";
 
 const wait = (ctx: RunContext) => ({ maxWaitMs: ctx.maxWaitMs });
 
@@ -209,7 +232,7 @@ export const TOOLS: ToolDef[] = [
     title: "Creator's top gifters",
     summary:
       "Top gifters of the creator's LIVE rooms over the last 7 or 30 days, by diamonds: gift count, sessions, last " +
-      "gift. Coverage is always partial (recorded sessions only). Needs the Pro plan or above.",
+      "gift. Coverage is always partial (recorded sessions only). " + teaserNote,
     operation: "GET /v1/creators/{uid}/gifters",
     scope: "gifter:read",
     credits: "cached-read",
@@ -267,6 +290,18 @@ export const TOOLS: ToolDef[] = [
     credits: "cached-read",
     input: { agency_id: z.string().min(1).describe("TikTok agency id.") },
     run: (c, { agency_id }) => c.agencies.get(agency_id),
+  },
+  {
+    name: "agencies_stats",
+    title: "Agency directory statistics",
+    summary:
+      "Counts over the TikTok LIVE agency directory, optionally for one region: how many agencies, and their size and " +
+      "revenue bands as TikTok publishes them.",
+    operation: "GET /v1/agencies/stats",
+    scope: "creator:read",
+    credits: "cached-read",
+    input: { region: z.string().min(2).optional().describe("ISO 3166-1 alpha-2 region code; all regions when omitted.") },
+    run: (c, a) => c.agencies.stats(a),
   },
 
   // Insights
@@ -330,7 +365,10 @@ export const TOOLS: ToolDef[] = [
   {
     name: "trends_list",
     title: "Trends of a region",
-    summary: "Trending hashtags and sounds of a region, by rank.",
+    summary:
+      "The hashtags and sounds on TikTok's Discover list for a region, by rank. Each trend has a lifecycle `status` " +
+      "(`new`, `rising`, `steady`, `falling`, `cooling`), a `category`, rank and video-count changes against 24 " +
+      "hours and 7 days before and a 30-day `sparkline`; trends that left the list in the last 7 days are under `dropped`.",
     operation: "GET /v1/trends",
     scope: "trend:read",
     credits: "cached-read",
@@ -339,6 +377,23 @@ export const TOOLS: ToolDef[] = [
       type: z.enum(["hashtag", "sound"]).optional().describe("Only one kind of trend."),
     },
     run: (c, a) => c.trends.list(a),
+  },
+  {
+    name: "trends_get",
+    title: "One trend",
+    summary:
+      "One hashtag or sound of a region's Discover list: the list fields, whether it is still listed (`onList`; " +
+      "`status: dropped` otherwise), its daily history over 90 days, the hashtag's description and TikTok's sample " +
+      "videos.",
+    operation: "GET /v1/trends/{trend_type}/{trend_id}",
+    scope: "trend:read",
+    credits: "cached-read",
+    input: {
+      trend_type: z.enum(["hashtag", "sound"]).describe("`hashtag` or `sound`."),
+      trend_id: z.string().min(1).describe("Hashtag name without `#` (`trendId` in `trends_list`), or the sound id."),
+      region: region("US"),
+    },
+    run: (c, { trend_type, trend_id, ...a }) => c.trends.get(trend_type, trend_id, a),
   },
   {
     name: "gifts_list",
@@ -364,7 +419,7 @@ export const TOOLS: ToolDef[] = [
     title: "Gifters",
     summary:
       "Who gifts in the recorded LIVE rooms over 7 or 30 days, by diamonds, with a segment (`whale`, `rising`, " +
-      "`regular`, `one_time`, `occasional`). Coverage is partial. Needs the Pro plan or above.",
+      "`regular`, `one_time`, `occasional`). Coverage is partial. " + teaserNote,
     operation: "GET /v1/gifters",
     scope: "gifter:read",
     credits: "cached-read",
@@ -378,6 +433,22 @@ export const TOOLS: ToolDef[] = [
       limit: limit(500, 50),
     },
     run: (c, a) => c.gifters.list(a),
+  },
+  {
+    name: "gifters_get",
+    title: "Gifter",
+    summary:
+      "One gifter in depth over the recorded rooms: totals against the previous window, diamonds per day over 30 days, " +
+      "top creators gifted, first and last gift, and a `profile` through the creators the workspace follows " +
+      "(momentum, loyalty, rank, streak, usual hours, gift-size mix).",
+    operation: "GET /v1/gifters/{gifter_user_id}",
+    scope: "gifter:read",
+    credits: "cached-read",
+    input: {
+      gifter_user_id: z.string().min(1).describe("TikTok user id or handle of the gifter (from `gifters_list`)."),
+      window,
+    },
+    run: (c, { gifter_user_id, ...a }) => c.gifters.get(gifter_user_id, a),
   },
 
   // Live
@@ -400,7 +471,9 @@ export const TOOLS: ToolDef[] = [
   {
     name: "live_session",
     title: "LIVE session",
-    summary: "One recorded LIVE session with gift and gifter rollups. Sessions the workspace does not follow are 404.",
+    summary:
+      "One recorded LIVE session with gift and gifter rollups. Sessions the workspace does not follow are 404; one " +
+      "older than the plan's history window is 403 `history_window_exceeded`.",
     operation: "GET /v1/live/sessions/{session_id}",
     scope: "live:read",
     credits: "cached-read",
@@ -457,6 +530,119 @@ export const TOOLS: ToolDef[] = [
       after: z.string().optional().describe("`cursor` of the previous answer: only newer comments."),
     },
     run: (c, { uid: id, ...a }) => c.live.comments(id, a),
+  },
+  {
+    name: "live_board",
+    title: "Watchlist live board",
+    summary:
+      "Every creator on the workspace's watchlist, LIVE ones first: the running session, diamonds per hour against the " +
+      "creator's typical rate (`spiking`), diamonds and viewers over the scope, presence on each of the last 7 days, the " +
+      "top two gifters (`gifterAccess`: `full` on Pro and above, `teaser` below), roster columns and fleet KPIs. " +
+      "`official` holds TikTok's own board numbers, never added to the recorded ones.",
+    operation: "GET /v1/live/board",
+    scope: "live:read",
+    credits: "cached-read",
+    input: {
+      scope: z
+        .enum(["today", "7d", "30d"])
+        .optional()
+        .describe("Time range of the totals: `today` (default, from midnight in the workspace time zone), `7d` or `30d`."),
+      rosterStatus: z
+        .enum(["active", "paused", "left", "none"])
+        .optional()
+        .describe("Only creators with this roster status (`none`: not on the roster)."),
+      group: z.string().min(1).optional().describe("Only creators of this roster group id (`none`: ungrouped)."),
+    },
+    run: (c, a) => c.live.board(a),
+  },
+  {
+    name: "creators_live",
+    title: "Creator LIVE page",
+    summary:
+      "A creator's LIVE page for a time range: profile and LIVE status, today's best board rank, KPIs (viewers, " +
+      "diamonds, gifters, new gifters, comments per minute), diamonds per 5 minutes or per day, top gifters (first 5 " +
+      "below Pro, with `giftersTeaser`) and gifts, and a 14-day weekday x hour schedule. " + followedOnly,
+    operation: "GET /v1/creators/{uid}/live",
+    scope: "live:read",
+    credits: "cached-read",
+    input: { uid, ...rangeParams("live") },
+    run: (c, { uid: id, ...a }) => c.live.creator(id, a),
+  },
+  {
+    name: "creators_battles",
+    title: "Creator PK battles",
+    summary:
+      "The creator's PK battles over the time range, newest first: `current` (running now, live scores and time left), " +
+      "`battles` (mode, teams with hosts and scores, TikTok's result) and `record` (wins, losses, draws). A score " +
+      "never observed is `null`. " + followedOnly,
+    operation: "GET /v1/creators/{uid}/battles",
+    scope: "live:read",
+    credits: "cached-read",
+    input: { uid, ...rangeParams("live") },
+    run: (c, { uid: id, ...a }) => c.live.battles(id, a),
+  },
+  {
+    name: "creators_battle",
+    title: "One PK battle",
+    summary:
+      "One battle of the creator: teams and result, team scores over time (`timeline`, keyed by `teamId`), the moments " +
+      "the lead changed and TikTok's top contributors per team (`donors`, Pro and above; `gifterAccess` says " +
+      "`locked` otherwise).",
+    operation: "GET /v1/creators/{uid}/battles/{battle_id}",
+    scope: "live:read",
+    credits: "cached-read",
+    input: { uid, battle_id: z.string().min(1).describe("TikTok battle id (`battleId` from `creators_battles`).") },
+    run: (c, { uid: id, battle_id }) => c.live.battle(id, battle_id),
+  },
+  {
+    name: "creators_rivals",
+    title: "Creator PK rivals",
+    summary:
+      "The opponents the creator met in PK battles over the time range (default 30 days), most battles first, with " +
+      "wins, losses and draws against each and the points for and against.",
+    operation: "GET /v1/creators/{uid}/rivals",
+    scope: "live:read",
+    credits: "cached-read",
+    input: { uid, ...rangeParams("30d") },
+    run: (c, { uid: id, ...a }) => c.live.rivals(id, a),
+  },
+  {
+    name: "creators_gifter_gifts",
+    title: "What a gifter sent a creator",
+    summary:
+      "Every gift one gifter sent in the creator's LIVE over the time range, with count and diamonds, most diamonds " +
+      "first (one page; pass `nextCursor` as `cursor`). `sessions.inScope` / `sessions.withBreakdown` say how much " +
+      "of the range has a per-gift breakdown. " + teaserNote + " " + followedOnly,
+    operation: "GET /v1/creators/{uid}/gifters/{gifter_id}/gifts",
+    scope: "gifter:read",
+    credits: "cached-read",
+    input: {
+      uid,
+      gifter_id: z.string().min(1).describe("TikTok user id of the gifter."),
+      ...rangeParams("live"),
+      cursor,
+      limit: limit(100, 50, "Rows per page"),
+    },
+    run: (c, { uid: id, gifter_id, ...a }) => c.live.gifterGifts(id, gifter_id, a),
+  },
+  {
+    name: "creators_gift_senders",
+    title: "Who sent a gift to a creator",
+    summary:
+      "Every gifter who sent one gift in the creator's LIVE over the time range, with count and diamonds, most " +
+      "diamonds first (one page; pass `nextCursor` as `cursor`). `sessions.inScope` / `sessions.withBreakdown` say " +
+      "how much of the range has a per-gift breakdown. " + teaserNote + " " + followedOnly,
+    operation: "GET /v1/creators/{uid}/gifts/{gift_id}/senders",
+    scope: "gifter:read",
+    credits: "cached-read",
+    input: {
+      uid,
+      gift_id: z.string().min(1).describe("TikTok gift id (`giftId`, e.g. from `gifts_list`)."),
+      ...rangeParams("live"),
+      cursor,
+      limit: limit(100, 50, "Rows per page"),
+    },
+    run: (c, { uid: id, gift_id, ...a }) => c.live.giftSenders(id, gift_id, a),
   },
 
   // Account

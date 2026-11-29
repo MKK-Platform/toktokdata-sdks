@@ -24,7 +24,7 @@ export type FetchLike = (
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
-export type QueryValue = string | number | boolean | null | undefined | ReadonlyArray<string | number>;
+export type QueryValue = string | number | boolean | Date | null | undefined | ReadonlyArray<string | number>;
 export type Query = Record<string, QueryValue>;
 
 export interface TransportOptions {
@@ -52,7 +52,7 @@ export interface WaitOptions<W extends boolean = boolean> {
 
 /**
  * Builds a query string: `undefined`/`null` are omitted, booleans become `true`/`false`, arrays are
- * comma-joined.
+ * comma-joined, dates become ISO 8601 (UTC).
  */
 export function buildQuery(query: Query = {}): string {
   const params = new URLSearchParams();
@@ -62,7 +62,7 @@ export function buildQuery(query: Query = {}): string {
       if (value.length) params.set(key, value.join(","));
       continue;
     }
-    params.set(key, String(value));
+    params.set(key, value instanceof Date ? value.toISOString() : String(value));
   }
   const encoded = params.toString();
   return encoded ? `?${encoded}` : "";

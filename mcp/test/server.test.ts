@@ -23,19 +23,29 @@ const EXPECTED = [
   "creators_videos",
   "agencies_list",
   "agencies_get",
+  "agencies_stats",
   "insights_best_time",
   "insights_presence",
   "videos_get",
   "videos_comments",
   "trends_list",
+  "trends_get",
   "gifts_list",
   "gifters_list",
+  "gifters_get",
   "live_sessions",
   "live_session",
   "live_session_timeline",
   "live_sessions_compare",
   "live_performance",
   "live_comments",
+  "live_board",
+  "creators_live",
+  "creators_battles",
+  "creators_battle",
+  "creators_rivals",
+  "creators_gifter_gifts",
+  "creators_gift_senders",
   "account_usage",
   "account_entitlements",
 ];
@@ -80,10 +90,10 @@ afterEach(() => {
 });
 
 describe("tool registration", () => {
-  it("lists exactly the 30 read-only tools", async () => {
+  it("lists exactly the 40 read-only tools", async () => {
     const client = await connect({ client: mockClient(json(200, {})).client });
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(30);
+    expect(tools).toHaveLength(40);
     expect(tools.map((t) => t.name).sort()).toEqual([...EXPECTED].sort());
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -155,6 +165,50 @@ describe("tool calls", () => {
     expect(calls[1]!.url.searchParams.get("limit")).toBe("10");
   });
 
+  it("maps the 0.2.0 tools onto their routes and queries", async () => {
+    const { client, calls } = mockClient(json(200, { data: {} }));
+    const cases: Array<[string, Record<string, unknown>, string, Record<string, string>]> = [
+      ["agencies_stats", { region: "VN" }, "/v1/agencies/stats", { region: "VN" }],
+      ["trends_get", { trend_type: "hashtag", trend_id: "SEAGames31", region: "VN" }, "/v1/trends/hashtag/SEAGames31", { region: "VN" }],
+      ["gifters_get", { gifter_user_id: "6987", window: "30d" }, "/v1/gifters/6987", { window: "30d" }],
+      ["live_board", { scope: "7d", rosterStatus: "paused", group: "none" }, "/v1/live/board", { scope: "7d", rosterStatus: "paused", group: "none" }],
+      ["creators_live", { uid: "@linh.live", scope: "today" }, "/v1/creators/linh.live/live", { scope: "today" }],
+      [
+        "creators_battles",
+        { uid: "linh.live", from: "2026-11-22T17:00:00Z", to: "2026-11-23T00:00:00Z" },
+        "/v1/creators/linh.live/battles",
+        { from: "2026-11-22T17:00:00Z", to: "2026-11-23T00:00:00Z" },
+      ],
+      ["creators_battle", { uid: "linh.live", battle_id: "77/11" }, "/v1/creators/linh.live/battles/77%2F11", {}],
+      ["creators_rivals", { uid: "linh.live" }, "/v1/creators/linh.live/rivals", {}],
+      [
+        "creators_gifter_gifts",
+        { uid: "linh.live", gifter_id: "6987", scope: "all", cursor: "c1", limit: 100 },
+        "/v1/creators/linh.live/gifters/6987/gifts",
+        { scope: "all", cursor: "c1", limit: "100" },
+      ],
+      ["creators_gift_senders", { uid: "linh.live", gift_id: "5655", scope: "1h" }, "/v1/creators/linh.live/gifts/5655/senders", { scope: "1h" }],
+    ];
+    for (const [name, args, path, query] of cases) {
+      const before = calls.length;
+      const result = await call({ client }, name, args);
+      expect(result.isError, `${name}: ${result.text}`).toBe(false);
+      expect(calls.length, name).toBe(before + 1);
+      const sent = calls[calls.length - 1]!.url;
+      expect(sent.pathname, name).toBe(path);
+      expect(Object.fromEntries(sent.searchParams), name).toEqual(query);
+    }
+  });
+
+  it("rejects a bad scope or date before calling the API", async () => {
+    const { client, calls } = mockClient(json(200, {}));
+    expect((await call({ client }, "live_board", { scope: "live" })).isError).toBe(true);
+    expect((await call({ client }, "creators_battles", { uid: "linh.live", scope: "90d" })).isError).toBe(true);
+    expect((await call({ client }, "creators_live", { uid: "linh.live", from: "yesterday-ish", to: "2026-11-23T00:00:00Z" })).isError).toBe(true);
+    expect((await call({ client }, "creators_gift_senders", { uid: "linh.live", gift_id: "5655", limit: 101 })).isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
   it("rejects invalid arguments before calling the API", async () => {
     const { client, calls } = mockClient(json(200, {}));
     const result = await call({ client }, "gifters_list", { segment: "billionaire" });
@@ -201,6 +255,36 @@ describe("error mapping", () => {
     const result = await call({ client }, "creators_gifters", { uid: "linh.live" });
     expect(result.isError).toBe(true);
     expect(result.text).toContain("plan does not include");
+  });
+
+  it("names the history window and the tier on 403 history_window_exceeded", async () => {
+    const { client } = mockClient(
+      json(403, {
+        code: "history_window_exceeded",
+        message: "The session started before the plan's history window.",
+        historyWindowDays: 7,
+        requiredTier: "starter",
+        requestId: "r-7",
+      }),
+    );
+    const result = await call({ client }, "live_session", { session_id: "s1" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("7-day history window");
+    expect(result.text).toContain("starter plan");
+    expect(result.text).toContain("r-7");
+    expect(result.text).not.toContain("scope");
+  });
+
+  it("explains a suspended or deleted account on 401", async () => {
+    const suspended = mockClient(json(401, { code: "account_suspended", message: "Account suspended." }));
+    const a = await call({ client: suspended.client }, "live_board");
+    expect(a.isError).toBe(true);
+    expect(a.text).toContain("suspended (401 account_suspended)");
+    const deleted = mockClient(json(401, { code: "account_deleted", message: "Account deleted." }));
+    const b = await call({ client: deleted.client }, "live_board");
+    expect(b.isError).toBe(true);
+    expect(b.text).toContain("deleted (401 account_deleted)");
+    expect(b.text).toContain("TOKTOKDATA_API_KEY");
   });
 
   it("gives the retry time on 429", async () => {

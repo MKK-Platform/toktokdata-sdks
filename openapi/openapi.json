@@ -370,6 +370,201 @@
         "x-credits": "cached-read"
       }
     },
+    "/v1/agencies/stats": {
+      "get": {
+        "operationId": "get_v1_agencies_stats",
+        "description": "Counts over the agency directory (optionally one region): agencies, size and revenue bands as TikTok publishes them.",
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "region": null,
+                    "total": 1240,
+                    "withPublicProfile": 310,
+                    "withBands": 860,
+                    "hostBands": [
+                      {
+                        "band": "0-10",
+                        "count": 412
+                      },
+                      {
+                        "band": "11-50",
+                        "count": 268
+                      },
+                      {
+                        "band": "51-100",
+                        "count": 97
+                      },
+                      {
+                        "band": "101-200",
+                        "count": 52
+                      },
+                      {
+                        "band": "201-500",
+                        "count": 31
+                      }
+                    ],
+                    "diamondBands": [
+                      {
+                        "band": "0-100K",
+                        "count": 355
+                      },
+                      {
+                        "band": "100K-1M",
+                        "count": 241
+                      },
+                      {
+                        "band": "1M-5M",
+                        "count": 88
+                      },
+                      {
+                        "band": "5M-10M",
+                        "count": 19
+                      }
+                    ],
+                    "healthScores": [
+                      {
+                        "score": "good",
+                        "count": 402
+                      },
+                      {
+                        "score": "fair",
+                        "count": 233
+                      },
+                      {
+                        "score": "poor",
+                        "count": 71
+                      }
+                    ],
+                    "regions": [
+                      {
+                        "region": "VN",
+                        "count": 318
+                      },
+                      {
+                        "region": "ID",
+                        "count": 204
+                      },
+                      {
+                        "region": "TH",
+                        "count": 161
+                      },
+                      {
+                        "region": "PH",
+                        "count": 122
+                      },
+                      {
+                        "region": "US+",
+                        "count": 97
+                      },
+                      {
+                        "region": "BR",
+                        "count": 85
+                      },
+                      {
+                        "region": "MENA",
+                        "count": 64
+                      },
+                      {
+                        "region": "JP",
+                        "count": 41
+                      }
+                    ],
+                    "newestOnboardedOn": "2026-10-28",
+                    "lastSeenAt": "2026-11-02T08:15:20.104Z"
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-02T08:15:20.104Z",
+                    "freshness": "historical",
+                    "source": "public_creator_profile",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "agency-directory-v1",
+                    "window": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get agency directory statistics",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "description": "ISO 3166-1 alpha-2 region code.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-public": true,
+        "x-scope": "creator:read",
+        "x-credits": "cached-read"
+      }
+    },
     "/v1/alerts/deliveries": {
       "get": {
         "operationId": "get_v1_alerts_deliveries",
@@ -900,10 +1095,12 @@
                         "league_change",
                         "diamond_target",
                         "follower_milestone",
+                        "diamond_spike",
+                        "trend_new",
                         "*"
                       ]
                     },
-                    "description": "LIVE events (`gift`, `envelope`, `goodyBag`, `live_start`, `live_end`) and host checks run every hour for the rule's creator or watchlist: `host_quiet` (not LIVE for 3 days), `league_change`, `diamond_target` (a board day reached `minDiamondCount`) and `follower_milestone` (passed a multiple of `minFollowerMilestone`)."
+                    "description": "LIVE events (`gift`, `envelope`, `goodyBag`, `live_start`, `live_end`) and host checks run every hour for the rule's creator or watchlist: `host_quiet` (not LIVE for 3 days), `league_change`, `diamond_target` (a board day reached `minDiamondCount`) and `follower_milestone` (passed a multiple of `minFollowerMilestone`). `diamond_spike` is checked every 5 minutes while the creator is LIVE: the last hour's diamonds reached 3x the creator's own typical diamonds per hour and at least 1,000 per hour (`minDiamondCount` replaces that minimum); at most once per LIVE per rule. `trend_new` fires when a hashtag or sound enters TikTok's Discover list of the rule's `region` (every collected region when blank; use scope `any`), once per trend and rule; `*` does not include it."
                   },
                   "minDiamondCount": {
                     "type": "integer",
@@ -1119,10 +1316,12 @@
                         "league_change",
                         "diamond_target",
                         "follower_milestone",
+                        "diamond_spike",
+                        "trend_new",
                         "*"
                       ]
                     },
-                    "description": "LIVE events (`gift`, `envelope`, `goodyBag`, `live_start`, `live_end`) and host checks run every hour for the rule's creator or watchlist: `host_quiet` (not LIVE for 3 days), `league_change`, `diamond_target` (a board day reached `minDiamondCount`) and `follower_milestone` (passed a multiple of `minFollowerMilestone`)."
+                    "description": "LIVE events (`gift`, `envelope`, `goodyBag`, `live_start`, `live_end`) and host checks run every hour for the rule's creator or watchlist: `host_quiet` (not LIVE for 3 days), `league_change`, `diamond_target` (a board day reached `minDiamondCount`) and `follower_milestone` (passed a multiple of `minFollowerMilestone`). `diamond_spike` is checked every 5 minutes while the creator is LIVE: the last hour's diamonds reached 3x the creator's own typical diamonds per hour and at least 1,000 per hour (`minDiamondCount` replaces that minimum); at most once per LIVE per rule. `trend_new` fires when a hashtag or sound enters TikTok's Discover list of the rule's `region` (every collected region when blank; use scope `any`), once per trend and rule; `*` does not include it."
                   },
                   "minDiamondCount": {
                     "type": "integer",
@@ -1919,6 +2118,601 @@
         "x-credits": "cached-read"
       }
     },
+    "/v1/creators/{uid}/battles": {
+      "get": {
+        "operationId": "get_v1_creators_uid_battles",
+        "description": "The PK battles of a creator the workspace follows that overlap the scope, newest first: `current` is the battle running now (live scores, time left), `battles` the list and `record` the creator's wins, losses and draws. Each battle has its `mode` (`1v1`, `2v2`, `1v3`, `1v1v1v1` for a free-for-all), its teams (the creator's first, then by `rank` by points; `teamId` is text, a host's user id in a free-for-all) and TikTok's result. Scores come from TikTok's own battle messages of recorded rooms; a score never observed is `null`, never 0. A creator the workspace does not follow answers 404.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "Creator handle without `@` (`linh.live`) or numeric TikTok user id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Time range, as on the creator's LIVE page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "live"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Custom range start (ISO 8601); needs `to`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Custom range end (ISO 8601); needs `from`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "scope": "today",
+                    "from": "2026-11-22T17:00:00.000Z",
+                    "to": "2026-11-23T00:36:10.000Z",
+                    "current": null,
+                    "battles": [
+                      {
+                        "battleId": "7711157793855785734",
+                        "state": "finished",
+                        "isLive": false,
+                        "mode": "1v1v1v1",
+                        "freeForAll": true,
+                        "rank": 4,
+                        "startedAt": "2026-11-23T00:30:41.651Z",
+                        "endsAt": "2026-11-23T00:35:42.651Z",
+                        "endedAt": "2026-11-23T00:35:45.809Z",
+                        "durationSeconds": 301,
+                        "timeLeftSeconds": null,
+                        "endAction": "finish",
+                        "observedFromStart": true,
+                        "firstObservedAt": "2026-11-23T00:30:41.851Z",
+                        "scoresUpdatedAt": "2026-11-23T00:35:45.809Z",
+                        "result": "lose",
+                        "teams": [
+                          {
+                            "teamId": "7000000000000002000",
+                            "isCreatorTeam": true,
+                            "score": 14,
+                            "rank": 4,
+                            "result": "lose",
+                            "hosts": [
+                              {
+                                "uid": "7000000000000002000",
+                                "handle": "linh.live",
+                                "nickname": "Linh.Live",
+                                "avatarUrl": null,
+                                "followed": true,
+                                "score": 14,
+                                "recorded": true,
+                                "isCreator": true
+                              }
+                            ]
+                          },
+                          {
+                            "teamId": "7000000000000003000",
+                            "isCreatorTeam": false,
+                            "score": 312,
+                            "rank": 1,
+                            "result": "win",
+                            "hosts": [
+                              {
+                                "uid": "7000000000000003000",
+                                "handle": "mai.sings",
+                                "nickname": "Mai.Sings",
+                                "avatarUrl": null,
+                                "followed": false,
+                                "score": 312,
+                                "recorded": false,
+                                "isCreator": false
+                              }
+                            ]
+                          },
+                          {
+                            "teamId": "7000000000000001000",
+                            "isCreatorTeam": false,
+                            "score": 30,
+                            "rank": 2,
+                            "result": "lose",
+                            "hosts": [
+                              {
+                                "uid": "7000000000000001000",
+                                "handle": "an_dance",
+                                "nickname": "An Dance",
+                                "avatarUrl": null,
+                                "followed": false,
+                                "score": 30,
+                                "recorded": false,
+                                "isCreator": false
+                              }
+                            ]
+                          },
+                          {
+                            "teamId": "7000000000000004000",
+                            "isCreatorTeam": false,
+                            "score": 25,
+                            "rank": 3,
+                            "result": "lose",
+                            "hosts": [
+                              {
+                                "uid": "7000000000000004000",
+                                "handle": "tuan.live",
+                                "nickname": "Tuan.Live",
+                                "avatarUrl": null,
+                                "followed": false,
+                                "score": 25,
+                                "recorded": false,
+                                "isCreator": false
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "battleId": "7711150000000000001",
+                        "state": "finished",
+                        "isLive": false,
+                        "mode": "1v1",
+                        "freeForAll": false,
+                        "rank": 1,
+                        "startedAt": "2026-11-23T00:12:02.000Z",
+                        "endsAt": "2026-11-23T00:17:03.000Z",
+                        "endedAt": "2026-11-23T00:17:05.120Z",
+                        "durationSeconds": 301,
+                        "timeLeftSeconds": null,
+                        "endAction": "finish",
+                        "observedFromStart": false,
+                        "firstObservedAt": "2026-11-23T00:13:40.000Z",
+                        "scoresUpdatedAt": "2026-11-23T00:17:05.120Z",
+                        "result": "win",
+                        "teams": [
+                          {
+                            "teamId": "1",
+                            "isCreatorTeam": true,
+                            "score": 5012,
+                            "rank": 1,
+                            "result": "win",
+                            "hosts": [
+                              {
+                                "uid": "7000000000000002000",
+                                "handle": "linh.live",
+                                "nickname": "Linh.Live",
+                                "avatarUrl": null,
+                                "followed": true,
+                                "score": 5012,
+                                "recorded": true,
+                                "isCreator": true
+                              }
+                            ]
+                          },
+                          {
+                            "teamId": "2",
+                            "isCreatorTeam": false,
+                            "score": 1840,
+                            "rank": 2,
+                            "result": "lose",
+                            "hosts": [
+                              {
+                                "uid": "7000000000000005000",
+                                "handle": "bao.tran",
+                                "nickname": "Bao.Tran",
+                                "avatarUrl": null,
+                                "followed": true,
+                                "score": 1840,
+                                "recorded": false,
+                                "isCreator": false
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "record": {
+                      "won": 1,
+                      "lost": 1,
+                      "drawn": 0,
+                      "noResult": 0
+                    }
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-23T00:36:10.000Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-11-22T17:00:00.000Z",
+                      "to": "2026-11-23T00:36:10.000Z",
+                      "label": "today"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List a creator's PK battles",
+        "x-public": true,
+        "x-scope": "live:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/creators/{uid}/battles/{battle_id}": {
+      "get": {
+        "operationId": "get_v1_creators_uid_battles_battle_id",
+        "description": "The battle log: the battle as in the list, the team scores over time (`timeline`, keyed by `teamId`), the moments the lead changed, and TikTok's top contributors per team (`donors`, Pro and above; `gifterAccess` says `locked` otherwise). A battle the creator was not in answers 404.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "Creator handle without `@` (`linh.live`) or numeric TikTok user id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "battle_id",
+            "in": "path",
+            "required": true,
+            "description": "TikTok battle id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "battleId": "7711157793855785734",
+                    "state": "finished",
+                    "isLive": false,
+                    "mode": "1v1v1v1",
+                    "freeForAll": true,
+                    "rank": 4,
+                    "startedAt": "2026-11-23T00:30:41.651Z",
+                    "endsAt": "2026-11-23T00:35:42.651Z",
+                    "endedAt": "2026-11-23T00:35:45.809Z",
+                    "durationSeconds": 301,
+                    "timeLeftSeconds": null,
+                    "endAction": "finish",
+                    "observedFromStart": true,
+                    "firstObservedAt": "2026-11-23T00:30:41.851Z",
+                    "scoresUpdatedAt": "2026-11-23T00:35:45.809Z",
+                    "result": "lose",
+                    "teams": [
+                      {
+                        "teamId": "7000000000000002000",
+                        "isCreatorTeam": true,
+                        "score": 14,
+                        "rank": 4,
+                        "result": "lose",
+                        "hosts": [
+                          {
+                            "uid": "7000000000000002000",
+                            "handle": "linh.live",
+                            "nickname": "Linh.Live",
+                            "avatarUrl": null,
+                            "followed": true,
+                            "score": 14,
+                            "recorded": true,
+                            "isCreator": true
+                          }
+                        ]
+                      },
+                      {
+                        "teamId": "7000000000000003000",
+                        "isCreatorTeam": false,
+                        "score": 312,
+                        "rank": 1,
+                        "result": "win",
+                        "hosts": [
+                          {
+                            "uid": "7000000000000003000",
+                            "handle": "mai.sings",
+                            "nickname": "Mai.Sings",
+                            "avatarUrl": null,
+                            "followed": false,
+                            "score": 312,
+                            "recorded": false,
+                            "isCreator": false
+                          }
+                        ]
+                      },
+                      {
+                        "teamId": "7000000000000001000",
+                        "isCreatorTeam": false,
+                        "score": 30,
+                        "rank": 2,
+                        "result": "lose",
+                        "hosts": [
+                          {
+                            "uid": "7000000000000001000",
+                            "handle": "an_dance",
+                            "nickname": "An Dance",
+                            "avatarUrl": null,
+                            "followed": false,
+                            "score": 30,
+                            "recorded": false,
+                            "isCreator": false
+                          }
+                        ]
+                      },
+                      {
+                        "teamId": "7000000000000004000",
+                        "isCreatorTeam": false,
+                        "score": 25,
+                        "rank": 3,
+                        "result": "lose",
+                        "hosts": [
+                          {
+                            "uid": "7000000000000004000",
+                            "handle": "tuan.live",
+                            "nickname": "Tuan.Live",
+                            "avatarUrl": null,
+                            "followed": false,
+                            "score": 25,
+                            "recorded": false,
+                            "isCreator": false
+                          }
+                        ]
+                      }
+                    ],
+                    "gifterAccess": "full",
+                    "timeline": [
+                      {
+                        "t": "2026-11-23T00:31:11.651Z",
+                        "offsetSeconds": 30,
+                        "scores": {
+                          "7000000000000001000": 10,
+                          "7000000000000002000": 2,
+                          "7000000000000003000": 5,
+                          "7000000000000004000": 0
+                        }
+                      },
+                      {
+                        "t": "2026-11-23T00:32:11.651Z",
+                        "offsetSeconds": 90,
+                        "scores": {
+                          "7000000000000001000": 12,
+                          "7000000000000002000": 6,
+                          "7000000000000003000": 120,
+                          "7000000000000004000": 10
+                        }
+                      },
+                      {
+                        "t": "2026-11-23T00:35:45.809Z",
+                        "offsetSeconds": 304,
+                        "scores": {
+                          "7000000000000001000": 30,
+                          "7000000000000002000": 14,
+                          "7000000000000003000": 312,
+                          "7000000000000004000": 25
+                        }
+                      }
+                    ],
+                    "leadChanges": [
+                      {
+                        "t": "2026-11-23T00:32:11.651Z",
+                        "offsetSeconds": 90,
+                        "teamId": "7000000000000003000"
+                      }
+                    ],
+                    "donors": {
+                      "7000000000000003000": [
+                        {
+                          "rank": 1,
+                          "donorId": "7000000000000003001",
+                          "displayName": "Minh",
+                          "avatarUrl": null,
+                          "level": 24,
+                          "score": 300,
+                          "share": 0.9615
+                        }
+                      ],
+                      "7000000000000002000": [
+                        {
+                          "rank": 1,
+                          "donorId": "7000000000000002001",
+                          "displayName": "Hoa",
+                          "avatarUrl": null,
+                          "level": 12,
+                          "score": 14,
+                          "share": 1
+                        }
+                      ]
+                    }
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-23T00:36:10.000Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one PK battle of a creator",
+        "x-public": true,
+        "x-scope": "live:read",
+        "x-credits": "cached-read"
+      }
+    },
     "/v1/creators/{uid}/changes": {
       "get": {
         "operationId": "get_v1_creators_uid_changes",
@@ -2294,7 +3088,7 @@
     "/v1/creators/{uid}/gifters": {
       "get": {
         "operationId": "get_v1_creators_uid_gifters",
-        "description": "Gifters of the creator's LIVE rooms over the last 7 or 30 days, by diamonds: gift count, sessions, last gift and the creator of the last room they gifted in. Read from the sessions toktokdata.live recorded, so coverage is always `partial`. Needs the Pro plan or above.",
+        "description": "Gifters of the creator's LIVE rooms over the last 7 or 30 days, by diamonds: gift count, sessions, last gift and the creator of the last room they gifted in. Read from the sessions toktokdata.live recorded, so coverage is always `partial`. Below the Pro plan only the first 5 rows, with `teaser` (`rows`, `total`, `requiredTier`); `teaser: null` on Pro and above.",
         "parameters": [
           {
             "name": "uid",
@@ -2437,10 +3231,411 @@
         "x-credits": "cached-read"
       }
     },
+    "/v1/creators/{uid}/gifters/{gifter_id}/gifts": {
+      "get": {
+        "operationId": "get_v1_creators_uid_gifters_gifter_id_gifts",
+        "description": "Every gift this gifter sent in the creator's LIVE over the scope, with the count and diamonds, most diamonds first. Counts whole sessions that overlap the scope, plus the running one. The breakdown exists for sessions recorded since this endpoint shipped: `sessions.inScope` and `sessions.withBreakdown` say how much of the scope it covers, and a scope without any answers `items: []` with `coverageStatus: not-covered`. Below the Pro plan only the first 5 rows, with `teaser` (`rows`, `total`, `requiredTier`); `teaser: null` on Pro and above. A creator the workspace does not follow answers 404.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "Creator handle without `@` (`linh.live`) or numeric TikTok user id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gifter_id",
+            "in": "path",
+            "required": true,
+            "description": "TikTok user id of the gifter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Time range, as on the creator's LIVE page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "live"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Custom range start (ISO 8601); needs `to`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Custom range end (ISO 8601); needs `from`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor from `nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows per page.",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "giftId": "5655",
+                        "name": "Rose",
+                        "imageUrl": "https://p16-webcast.tiktokcdn.com/img/rose.png",
+                        "count": 300,
+                        "diamonds": 300
+                      },
+                      {
+                        "giftId": "5269",
+                        "name": "TikTok",
+                        "imageUrl": null,
+                        "count": 1,
+                        "diamonds": 1
+                      }
+                    ],
+                    "nextCursor": null,
+                    "total": 2,
+                    "scope": "live",
+                    "sessions": {
+                      "inScope": 1,
+                      "withBreakdown": 1
+                    }
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-02T15:42:00.000Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-11-02T13:05:41.000Z",
+                      "to": "2026-11-02T15:42:00.000Z",
+                      "label": "live"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List what a gifter sent to a creator",
+        "x-public": true,
+        "x-scope": "gifter:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/creators/{uid}/gifts/{gift_id}/senders": {
+      "get": {
+        "operationId": "get_v1_creators_uid_gifts_gift_id_senders",
+        "description": "Every gifter who sent this gift in the creator's LIVE over the scope, with the count and diamonds, most diamonds first. Counts whole sessions that overlap the scope, plus the running one. The breakdown exists for sessions recorded since this endpoint shipped: `sessions.inScope` and `sessions.withBreakdown` say how much of the scope it covers, and a scope without any answers `items: []` with `coverageStatus: not-covered`. Below the Pro plan only the first 5 rows, with `teaser` (`rows`, `total`, `requiredTier`); `teaser: null` on Pro and above. A creator the workspace does not follow answers 404.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "Creator handle without `@` (`linh.live`) or numeric TikTok user id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gift_id",
+            "in": "path",
+            "required": true,
+            "description": "TikTok gift id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Time range, as on the creator's LIVE page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "live"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Custom range start (ISO 8601); needs `to`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Custom range end (ISO 8601); needs `from`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor from `nextCursor` of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Rows per page.",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "gifterId": "6987001122334455667",
+                        "displayName": "Minh",
+                        "level": 31,
+                        "count": 12,
+                        "diamonds": 360
+                      }
+                    ],
+                    "nextCursor": null,
+                    "total": 1,
+                    "scope": "today",
+                    "sessions": {
+                      "inScope": 2,
+                      "withBreakdown": 1
+                    }
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-02T15:42:00.000Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-11-01T17:00:00.000Z",
+                      "to": "2026-11-02T15:42:00.000Z",
+                      "label": "today"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List who sent a gift to a creator",
+        "x-public": true,
+        "x-scope": "gifter:read",
+        "x-credits": "cached-read"
+      }
+    },
     "/v1/creators/{uid}/insights": {
       "get": {
         "operationId": "get_v1_creators_uid_insights",
-        "description": "Handle history, daily diamonds of the last 30 days (newest first), daily league snapshots and the creator's LIVE room. `liveExact` is true when the day's score was read at the board reset; otherwise `liveScore` is the highest score read that day. `observedCoins` counts diamonds toktokdata.live recorded in the creator's LIVE sessions. A handle that changed still resolves through the alias history.",
+        "description": "Handle history, daily diamonds of the last 30 days (newest first), daily league snapshots and the creator's LIVE room. The daily series stop at the plan's history window when it is shorter than 30 days (`historyWindowDays`, null when unlimited). `liveExact` is true when the day's score was read at the board reset; otherwise `liveScore` is the highest score read that day. `observedCoins` counts diamonds toktokdata.live recorded in the creator's LIVE sessions. A handle that changed still resolves through the alias history.",
         "parameters": [
           {
             "name": "uid",
@@ -2519,7 +3714,8 @@
                       "claimantUid": null,
                       "reason": "claim_confirmed",
                       "checkedAt": "2026-11-01T14:00:03.221Z"
-                    }
+                    },
+                    "historyWindowDays": 180
                   },
                   "provenance": {
                     "observedAt": "2026-11-01T14:02:41.530Z",
@@ -2592,6 +3788,434 @@
         "summary": "Get a creator's insights",
         "x-public": true,
         "x-scope": "creator:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/creators/{uid}/live": {
+      "get": {
+        "operationId": "get_v1_creators_uid_live",
+        "description": "One creator the workspace follows, for a scope: profile and LIVE status, today's best board rank, KPIs (viewers, diamonds, gifters, new gifters, comments per minute), diamonds per 5 minutes (`live`, `1h`, `today` and custom ranges up to 2 days) or per day (longer), the top 20 gifters (the first 5 below Pro, with `giftersTeaser`) and gifts, and a 14-day weekday x hour schedule. Gifter and gift cards count whole sessions that overlap the scope. Recorded rooms only; a value never observed is `null`, never 0. A creator the workspace does not follow answers 404. `official`: TikTok's own daily board score and rank today and the last 30 board days, never added to ours.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "Creator handle without `@` (`linh.live`) or numeric TikTok user id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Time range; `live` is the running session, else the last one.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "live"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Custom range start (ISO 8601); needs `to`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Custom range end (ISO 8601); needs `from`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "scope": "live",
+                    "from": "2026-11-02T13:05:41.000Z",
+                    "to": "2026-11-02T15:42:00.000Z",
+                    "timeZone": "Asia/Ho_Chi_Minh",
+                    "breakdown": "sessions",
+                    "gifterAccess": "full",
+                    "giftersTeaser": null,
+                    "creator": {
+                      "uid": "7012345678901234567",
+                      "handle": "linh.live",
+                      "nickname": "Linh",
+                      "avatarUrl": null,
+                      "region": "VN",
+                      "followers": 182000,
+                      "isLive": true,
+                      "liveSince": "2026-11-02T13:05:41.000Z",
+                      "sessionId": "3f1c2a9e-4b7d-5c21-a8e0-6d2f9b1c7e44",
+                      "rankToday": {
+                        "region": "VN",
+                        "board": "daily",
+                        "rank": 4
+                      },
+                      "recordedSince": "2026-09-14T12:00:03.000Z",
+                      "broadcasts": 1
+                    },
+                    "kpis": {
+                      "viewersNow": 812,
+                      "viewersPeak": 1204,
+                      "diamonds": 18450,
+                      "gifters": 96,
+                      "newGifters": 31,
+                      "commentsPerMin": 42.5,
+                      "newFans": null
+                    },
+                    "series": {
+                      "bucketSeconds": 300,
+                      "points": [
+                        {
+                          "t": "2026-11-02T13:05:00.000Z",
+                          "diamonds": 410
+                        },
+                        {
+                          "t": "2026-11-02T13:10:00.000Z",
+                          "diamonds": 1280
+                        },
+                        {
+                          "t": "2026-11-02T13:15:00.000Z",
+                          "diamonds": null
+                        }
+                      ]
+                    },
+                    "gifters": [
+                      {
+                        "gifterId": "6987001122334455667",
+                        "displayName": "Minh",
+                        "level": 31,
+                        "fanLevel": null,
+                        "diamonds": 6200,
+                        "share": 0.336,
+                        "giftCount": 42
+                      }
+                    ],
+                    "topGifts": [
+                      {
+                        "giftId": "5655",
+                        "name": "Rose",
+                        "imageUrl": "https://p16-webcast.tiktokcdn.com/img/rose.png",
+                        "count": 940,
+                        "diamonds": 940
+                      }
+                    ],
+                    "schedule": {
+                      "days": 14,
+                      "cells": [
+                        {
+                          "weekday": 0,
+                          "hour": 20,
+                          "diamonds": 5120
+                        },
+                        {
+                          "weekday": 0,
+                          "hour": 21,
+                          "diamonds": null
+                        }
+                      ]
+                    }
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-02T15:41:07.512Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-11-02T13:05:41.000Z",
+                      "to": "2026-11-02T15:42:00.000Z",
+                      "label": "live"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a creator's LIVE page",
+        "x-public": true,
+        "x-scope": "live:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/creators/{uid}/rivals": {
+      "get": {
+        "operationId": "get_v1_creators_uid_rivals",
+        "description": "The opponents the creator met in PK battles over the scope (default 30 days), most battles first, with the creator's wins, losses and draws against each and the points for and against. In a free-for-all the two hosts' points decide who won between them. A creator the workspace does not follow answers 404.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "Creator handle without `@` (`linh.live`) or numeric TikTok user id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Time range, as on the creator's LIVE page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "30d"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Custom range start (ISO 8601); needs `to`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Custom range end (ISO 8601); needs `from`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "scope": "30d",
+                    "from": "2026-10-24T00:36:10.000Z",
+                    "to": "2026-11-23T00:36:10.000Z",
+                    "battles": 9,
+                    "items": [
+                      {
+                        "opponent": {
+                          "uid": "7000000000000005000",
+                          "handle": "bao.tran",
+                          "nickname": "Bao Tran",
+                          "avatarUrl": null,
+                          "followed": true
+                        },
+                        "battles": 4,
+                        "won": 3,
+                        "lost": 1,
+                        "drawn": 0,
+                        "noResult": 0,
+                        "lastBattleAt": "2026-11-23T00:12:02.000Z",
+                        "pointsFor": 15230,
+                        "pointsAgainst": 7110
+                      },
+                      {
+                        "opponent": {
+                          "uid": "7000000000000003000",
+                          "handle": "mai.sings",
+                          "nickname": "Mai Sings",
+                          "avatarUrl": null,
+                          "followed": false
+                        },
+                        "battles": 1,
+                        "won": 0,
+                        "lost": 1,
+                        "drawn": 0,
+                        "noResult": 0,
+                        "lastBattleAt": "2026-11-23T00:30:41.651Z",
+                        "pointsFor": 14,
+                        "pointsAgainst": 312
+                      }
+                    ]
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-23T00:36:10.000Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-10-24T00:36:10.000Z",
+                      "to": "2026-11-23T00:36:10.000Z",
+                      "label": "30d"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List a creator's PK rivals",
+        "x-public": true,
+        "x-scope": "live:read",
         "x-credits": "cached-read"
       }
     },
@@ -2853,7 +4477,7 @@
           }
         },
         "summary": "Get plan and limits",
-        "description": "The workspace's plan, modules, rate limits and credit wallet for a billing period: `limits.watchlistMax`, `limits.requestsPerMinute` (API-key requests per minute across the workspace's keys), `credits.hardCap` (the plan's credits plus the period's top-ups), `credits.resetAt` (when the period's credits reset), `exports` (in-app exports today; `perDay` is 0 on free and null, unlimited, on paid plans) and `money` (1 diamond in estimated gross USD, the creator's share and the monthly VND rate: estimates for display, never TikTok's payout).",
+        "description": "The workspace's plan, modules, rate limits and credit wallet for a billing period: `limits.watchlistMax` and `limits.watchlistUsed`, `limits.requestsPerMinute` (API-key requests per minute across the workspace's keys), `credits.hardCap` (the plan's credits plus the period's top-ups), `credits.resetAt` (when the period's credits reset), `exports` (in-app exports today; `perDay` is 0 on free and null, unlimited, on paid plans) and `money` (1 diamond in estimated gross USD, the creator's share and the monthly VND rate: estimates for display, never TikTok's payout).",
         "parameters": [
           {
             "name": "period",
@@ -3300,7 +4924,7 @@
     "/v1/gifters": {
       "get": {
         "operationId": "get_v1_gifters",
-        "description": "Who gifts in the LIVE rooms toktokdata.live recorded over the last 7 or 30 days, by diamonds: gift count, sessions, creators gifted, the creator of the last room and the previous window's diamonds. Each gifter has a segment: `whale` (at least 10,000 diamonds in 7 days or 30,000 in 30 days), `rising` (at least 1,000 diamonds and twice the previous window), `regular` (3 sessions or more), `one_time` (one session) or `occasional`. `region` keeps gifts to creators of that region. Coverage is always `partial`. Needs the Pro plan or above.",
+        "description": "Who gifts in the LIVE rooms toktokdata.live recorded over the last 7 or 30 days, by diamonds: gift count, sessions, creators gifted, the creator of the last room and the previous window's diamonds. Each gifter has a segment: `whale` (at least 10,000 diamonds in 7 days or 30,000 in 30 days), `rising` (at least 1,000 diamonds and twice the previous window), `regular` (3 sessions or more), `one_time` (one session) or `occasional`. `region` keeps gifts to creators of that region. Coverage is always `partial`. Below the Pro plan only the first 5 rows, with `teaser` (`rows`, `total`, `requiredTier`); `teaser: null` on Pro and above.",
         "tags": [
           "Live"
         ],
@@ -3465,6 +5089,404 @@
             }
           }
         ],
+        "x-public": true,
+        "x-scope": "gifter:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/gifters/{gifter_user_id}": {
+      "get": {
+        "operationId": "get_v1_gifters_gifter_user_id",
+        "description": "One gifter in depth over the rooms recorded: totals against the previous window, diamonds per day over 30 days, the top creators gifted and the first and last gift seen. `profile` looks at the gifter through the creators the workspace follows only: momentum (last 7 days against the 28-day weekly average), loyalty per creator, rank among those rooms' gifters, 30 days per creator, active days, streak, gap and usual hours (workspace time zone), the biggest session and the gift-size mix (`null` before per-gift data). A suppressed gifter answers 404.",
+        "parameters": [
+          {
+            "name": "gifter_user_id",
+            "in": "path",
+            "required": true,
+            "description": "TikTok user id or handle of the gifter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "description": "Totals window.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7d",
+                "30d"
+              ],
+              "default": "7d"
+            }
+          }
+        ],
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "gifter": {
+                      "gifterUserId": "6987001122334455667",
+                      "gifterUniqueId": "minh.fan",
+                      "gifterNickname": "Minh",
+                      "avatarUrl": null,
+                      "gifterLevel": 32,
+                      "firstSeenAt": "2026-09-14T11:02:09.877Z"
+                    },
+                    "window": "7d",
+                    "diamondTotal": 18450,
+                    "previousDiamondTotal": 9200,
+                    "giftCount": 312,
+                    "sessions": 4,
+                    "creatorsGifted": 2,
+                    "firstGiftAt": "2026-10-29T12:05:31.220Z",
+                    "lastGiftAt": "2026-11-02T15:41:07.512Z",
+                    "segment": "whale",
+                    "series": [
+                      {
+                        "day": "2026-10-12",
+                        "diamonds": 2100,
+                        "sessions": 1
+                      },
+                      {
+                        "day": "2026-10-22",
+                        "diamonds": 4800,
+                        "sessions": 2
+                      },
+                      {
+                        "day": "2026-10-26",
+                        "diamonds": 4400,
+                        "sessions": 1
+                      },
+                      {
+                        "day": "2026-10-29",
+                        "diamonds": 6200,
+                        "sessions": 1
+                      },
+                      {
+                        "day": "2026-10-31",
+                        "diamonds": 3750,
+                        "sessions": 1
+                      },
+                      {
+                        "day": "2026-11-02",
+                        "diamonds": 8500,
+                        "sessions": 2
+                      }
+                    ],
+                    "topCreators": [
+                      {
+                        "creatorUid": "7012345678901234567",
+                        "creatorUniqueId": "linh.live",
+                        "diamonds": 12300,
+                        "sessions": 2,
+                        "lastGiftAt": "2026-11-02T15:41:07.512Z"
+                      },
+                      {
+                        "creatorUid": "990000000000000002",
+                        "creatorUniqueId": "an.music",
+                        "diamonds": 6150,
+                        "sessions": 2,
+                        "lastGiftAt": "2026-11-02T13:12:50.318Z"
+                      }
+                    ],
+                    "profile": {
+                      "momentum": {
+                        "last7d": 12300,
+                        "avg7dOver28d": 5900,
+                        "ratio": 2.08,
+                        "trend": "rising"
+                      },
+                      "loyalty": [
+                        {
+                          "uid": "7012345678901234567",
+                          "handle": "linh.live",
+                          "share": 1,
+                          "diamonds30d": 23600,
+                          "fanLevel": null,
+                          "lastGiftAt": "2026-11-02T15:41:07.512Z"
+                        }
+                      ],
+                      "ranks": {
+                        "diamonds": {
+                          "rank": 1,
+                          "of": 148
+                        },
+                        "gifts": {
+                          "rank": 2,
+                          "of": 148
+                        },
+                        "creators": {
+                          "rank": 1,
+                          "of": 148
+                        }
+                      },
+                      "daily": [
+                        {
+                          "date": "2026-10-05",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-06",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-07",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-08",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-09",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-10",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-11",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-12",
+                          "byCreator": {
+                            "7012345678901234567": 2100
+                          }
+                        },
+                        {
+                          "date": "2026-10-13",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-14",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-15",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-16",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-17",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-18",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-19",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-20",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-21",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-22",
+                          "byCreator": {
+                            "7012345678901234567": 4800
+                          }
+                        },
+                        {
+                          "date": "2026-10-23",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-24",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-25",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-26",
+                          "byCreator": {
+                            "7012345678901234567": 4400
+                          }
+                        },
+                        {
+                          "date": "2026-10-27",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-28",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-29",
+                          "byCreator": {
+                            "7012345678901234567": 6200
+                          }
+                        },
+                        {
+                          "date": "2026-10-30",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-10-31",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-11-01",
+                          "byCreator": {}
+                        },
+                        {
+                          "date": "2026-11-02",
+                          "byCreator": {
+                            "7012345678901234567": 6100
+                          }
+                        },
+                        {
+                          "date": "2026-11-03",
+                          "byCreator": {}
+                        }
+                      ],
+                      "activity": {
+                        "activeDays": 5,
+                        "days": 30,
+                        "longestStreak": 1,
+                        "longestGap": 9,
+                        "usualHours": [
+                          20,
+                          23
+                        ]
+                      },
+                      "biggestSession": {
+                        "sessionId": "5b9f0c2e-7a51-5d3c-9b0e-1f2a3c4d5e6f",
+                        "creatorUid": "7012345678901234567",
+                        "date": "2026-10-29",
+                        "diamonds": 6200,
+                        "giftCount": 98,
+                        "roomShare": 0.1824
+                      },
+                      "sizeMix": [
+                        {
+                          "band": "tiny",
+                          "diamondsShare": 0.0412,
+                          "giftsShare": 0.5385
+                        },
+                        {
+                          "band": "small",
+                          "diamondsShare": 0.1876,
+                          "giftsShare": 0.3077
+                        },
+                        {
+                          "band": "medium",
+                          "diamondsShare": 0.3911,
+                          "giftsShare": 0.1282
+                        },
+                        {
+                          "band": "large",
+                          "diamondsShare": 0.3801,
+                          "giftsShare": 0.0256
+                        }
+                      ]
+                    }
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-02T15:41:07.512Z",
+                    "freshness": "historical",
+                    "source": "platform_observed_gifter_events",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "gifters-observed-v1",
+                    "window": {
+                      "from": "2026-10-28T00:00:00.000Z",
+                      "to": "2026-11-03T04:00:00.000Z",
+                      "label": "7d"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a gifter",
         "x-public": true,
         "x-scope": "gifter:read",
         "x-credits": "cached-read"
@@ -3902,6 +5924,229 @@
         ],
         "x-public": true,
         "x-scope": "creator:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/live/board": {
+      "get": {
+        "operationId": "get_v1_live_board",
+        "description": "Every creator on the workspace's watchlist (a manager: the hosts assigned to them), LIVE ones first: the running session, diamonds per hour against the creator's own typical rate (median diamonds per LIVE hour over 28 days) with `spiking`, diamonds and viewers over the scope, presence on each of the last 7 days, the top two gifters of the scope (every plan; `gifterAccess` is `full` on Pro and above, `teaser` below), the roster columns and fleet KPIs. Recorded rooms only; a value never observed is `null`, never 0. `today` starts at midnight in the workspace time zone. `isLive` / `liveSource` follow the rule of the creator LIVE page (a recorded session or the rank liveness tracker); `official` holds TikTok's own daily board score and rank today and the last 7 board days, labelled official and never added to the recorded numbers.",
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "scope": "today",
+                    "from": "2026-11-01T17:00:00.000Z",
+                    "timeZone": "Asia/Ho_Chi_Minh",
+                    "gifterAccess": "full",
+                    "kpis": {
+                      "tracked": 2,
+                      "liveNow": 1,
+                      "diamondsScope": 21450,
+                      "viewersNow": 812,
+                      "viewersPeak": 1204,
+                      "viewersPeakAt": "2026-11-02T14:12:00.000Z"
+                    },
+                    "creators": [
+                      {
+                        "uid": "7012345678901234567",
+                        "handle": "linh.live",
+                        "nickname": "Linh",
+                        "avatarUrl": null,
+                        "region": "VN",
+                        "isLive": true,
+                        "sessionId": "3f1c2a9e-4b7d-5c21-a8e0-6d2f9b1c7e44",
+                        "liveSince": "2026-11-02T13:05:41.000Z",
+                        "diamondsPerHour": 9120,
+                        "typicalDiamondsPerHour": 2400,
+                        "spikeRatio": 3.8,
+                        "spiking": true,
+                        "diamondsScope": 18450,
+                        "viewersNow": 812,
+                        "viewersPeak": 1204,
+                        "viewersPeakAt": "2026-11-02T14:12:00.000Z",
+                        "lastLiveAt": "2026-11-02T15:41:07.512Z",
+                        "presence7d": [
+                          true,
+                          false,
+                          true,
+                          true,
+                          null,
+                          true,
+                          true
+                        ],
+                        "topGifters": [
+                          {
+                            "gifterId": "6987001122334455667",
+                            "displayName": "Minh",
+                            "level": 31,
+                            "diamonds": 6200
+                          }
+                        ],
+                        "roster": {
+                          "status": "active",
+                          "splitPct": 60,
+                          "followUpOn": null,
+                          "contractEndsOn": "2027-10-01"
+                        },
+                        "groupId": null
+                      },
+                      {
+                        "uid": null,
+                        "handle": "an.dance",
+                        "nickname": null,
+                        "avatarUrl": null,
+                        "region": null,
+                        "isLive": false,
+                        "sessionId": null,
+                        "liveSince": null,
+                        "diamondsPerHour": null,
+                        "typicalDiamondsPerHour": null,
+                        "spikeRatio": null,
+                        "spiking": false,
+                        "diamondsScope": 3000,
+                        "viewersNow": null,
+                        "viewersPeak": 240,
+                        "viewersPeakAt": null,
+                        "lastLiveAt": "2026-11-02T03:10:00.000Z",
+                        "presence7d": [
+                          null,
+                          null,
+                          null,
+                          false,
+                          false,
+                          true,
+                          true
+                        ],
+                        "topGifters": [],
+                        "roster": null,
+                        "groupId": null
+                      }
+                    ]
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-02T15:41:07.512Z",
+                    "freshness": "near_realtime",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-11-01T17:00:00.000Z",
+                      "to": "2026-11-02T15:42:00.000Z",
+                      "label": "today"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the live board of the watchlist",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Time range of the totals.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "today",
+                "7d",
+                "30d"
+              ],
+              "default": "today"
+            }
+          },
+          {
+            "name": "rosterStatus",
+            "in": "query",
+            "required": false,
+            "description": "Only creators with this roster status (`none`: not on the roster).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "paused",
+                "left",
+                "none"
+              ]
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "description": "Only creators of this roster group id (`none`: ungrouped).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-public": true,
+        "x-scope": "live:read",
         "x-credits": "cached-read"
       }
     },
@@ -4550,7 +6795,7 @@
     "/v1/live/sessions/{session_id}": {
       "get": {
         "operationId": "get_v1_live_sessions_session_id",
-        "description": "One session with gift and gifter rollups. A session of a creator or room the workspace does not follow answers 404.",
+        "description": "One session with gift and gifter rollups. A session of a creator or room the workspace does not follow answers 404; one that started before the plan's history window answers 403 `history_window_exceeded`, with `historyWindowDays` and the `requiredTier` whose window reaches it.",
         "parameters": [
           {
             "name": "session_id",
@@ -4698,7 +6943,7 @@
     "/v1/live/sessions/{session_id}/timeline": {
       "get": {
         "operationId": "get_v1_live_sessions_session_id_timeline",
-        "description": "The session's per-minute series from its start: peak viewers, events, chats, likes, gifts, diamonds, new gifters and treasure boxes per minute, with `offsetMinutes` since the start. Recorded rooms only; a session recorded before the series existed has no minutes (`coverageStatus: not-covered`). Same visibility as the session itself.",
+        "description": "The session's per-minute series from its start: peak viewers, events, chats, likes, gifts, diamonds, new gifters and treasure boxes per minute, with `offsetMinutes` since the start. Recorded rooms only; a session recorded before the series existed has no minutes (`coverageStatus: not-covered`). Same visibility and history window as the session itself. Before 2026-11-25 02:00 UTC `likes` counted like messages, not likes, and cannot be rebuilt: those minutes carry `likesUndercounted: true`.",
         "parameters": [
           {
             "name": "session_id",
@@ -4740,6 +6985,7 @@
                         "events": 120,
                         "chats": 60,
                         "likes": 300,
+                        "likesUndercounted": true,
                         "gifts": 4,
                         "diamonds": 40,
                         "newGifters": 1,
@@ -4752,6 +6998,7 @@
                         "events": 130,
                         "chats": 65,
                         "likes": 320,
+                        "likesUndercounted": true,
                         "gifts": 5,
                         "diamonds": 55,
                         "newGifters": 2,
@@ -4764,6 +7011,7 @@
                         "events": 140,
                         "chats": 70,
                         "likes": 340,
+                        "likesUndercounted": true,
                         "gifts": 6,
                         "diamonds": 70,
                         "newGifters": 1,
@@ -4844,7 +7092,7 @@
     "/v1/live/sessions/compare": {
       "get": {
         "operationId": "get_v1_live_sessions_compare",
-        "description": "Two to four sessions side by side, each with its totals and its minutes aligned on `offsetMinutes` since its own start. Any session the workspace does not follow answers 404.",
+        "description": "Two to four sessions side by side, each with its totals and its minutes aligned on `offsetMinutes` since its own start. Any session the workspace does not follow answers 404. `official`: TikTok's own daily board score and rank today and the last 30 board days, never added to ours. Minutes carry `likesUndercounted` as in the timeline.",
         "tags": [
           "Live"
         ],
@@ -4877,6 +7125,7 @@
                             "events": 120,
                             "chats": 60,
                             "likes": 300,
+                            "likesUndercounted": true,
                             "gifts": 4,
                             "diamonds": 40,
                             "newGifters": 1,
@@ -4889,6 +7138,7 @@
                             "events": 130,
                             "chats": 65,
                             "likes": 320,
+                            "likesUndercounted": true,
                             "gifts": 5,
                             "diamonds": 55,
                             "newGifters": 2,
@@ -4901,6 +7151,7 @@
                             "events": 140,
                             "chats": 70,
                             "likes": 340,
+                            "likesUndercounted": true,
                             "gifts": 6,
                             "diamonds": 70,
                             "newGifters": 1,
@@ -4924,6 +7175,7 @@
                             "events": 120,
                             "chats": 60,
                             "likes": 300,
+                            "likesUndercounted": true,
                             "gifts": 4,
                             "diamonds": 80,
                             "newGifters": 1,
@@ -4936,6 +7188,7 @@
                             "events": 130,
                             "chats": 65,
                             "likes": 320,
+                            "likesUndercounted": true,
                             "gifts": 5,
                             "diamonds": 110,
                             "newGifters": 2,
@@ -5809,7 +8062,7 @@
     "/v1/trends": {
       "get": {
         "operationId": "get_v1_trends",
-        "description": "Trending hashtags and sounds, by rank.",
+        "description": "The hashtags and sounds on TikTok's Discover list for the region, by rank: only the newest list (trends that left it in the last 7 days are under `dropped`). Each trend carries its rank and video-count change against 24 hours and 7 days before, a 30-day daily `sparkline` of its video count, a rule-based `category` (`campaign`, `shopping`, `music`, `sports`, ...) and a lifecycle `status`: `new` (listed for at most 7 days), `rising`, `steady`, `falling`, or `cooling` (still listed, but the newest sample video TikTok shows under it is older than 90 days).",
         "tags": [
           "Trends"
         ],
@@ -5825,33 +8078,76 @@
               "application/json": {
                 "example": {
                   "data": {
-                    "region": "VN",
+                    "region": "US",
                     "trends": [
                       {
                         "trendType": "hashtag",
-                        "trendId": "1690000000000000001",
-                        "title": "#livestream",
+                        "trendId": "TikTokShopCyberMonday",
+                        "region": "US",
+                        "title": "TikTokShopCyberMonday",
                         "rank": 1,
-                        "videoCount": 18400,
-                        "viewCount": 92000000
-                      },
-                      {
-                        "trendType": "sound",
-                        "trendId": "7300000000000000002",
-                        "title": "Original sound - linh.live",
-                        "rank": 2,
-                        "videoCount": 5100,
-                        "viewCount": 31000000
+                        "videoCount": 10303452,
+                        "viewCount": 67549271392,
+                        "firstSeenAt": "2026-11-02T13:00:41.120Z",
+                        "lastRefreshedAt": "2026-11-25T04:06:32.627Z",
+                        "category": "campaign",
+                        "status": "rising",
+                        "rankChange24h": 0,
+                        "rankChange7d": 4,
+                        "videoChange24h": 21840,
+                        "videoChange7d": 612004,
+                        "videoChangePct7d": 6.31,
+                        "viewChange7d": 2140000000,
+                        "daysOnList": 22,
+                        "newestSampleAt": "2026-11-24T18:02:11.000Z",
+                        "description": "Join us this Cyber Monday for exclusive deals on top products.",
+                        "sparkline": [
+                          9691448,
+                          9702310,
+                          10303452
+                        ]
                       }
-                    ]
+                    ],
+                    "dropped": [
+                      {
+                        "trendType": "hashtag",
+                        "trendId": "techvibes",
+                        "region": "US",
+                        "title": "techvibes",
+                        "lastRank": 50,
+                        "videoCount": 85746,
+                        "viewCount": 453556456,
+                        "firstSeenAt": "2026-11-02T13:00:41.120Z",
+                        "droppedAt": "2026-11-21T01:06:12.044Z",
+                        "daysOnList": 18,
+                        "category": "other"
+                      }
+                    ],
+                    "regions": [
+                      "US",
+                      "VN"
+                    ],
+                    "summary": {
+                      "total": 1,
+                      "statuses": {
+                        "new": 0,
+                        "rising": 1,
+                        "steady": 0,
+                        "falling": 0,
+                        "cooling": 0
+                      },
+                      "categories": {
+                        "campaign": 1
+                      }
+                    }
                   },
                   "provenance": {
-                    "observedAt": "2026-11-01T10:36:44.935Z",
+                    "observedAt": "2026-11-25T04:06:32.627Z",
                     "freshness": "near_realtime",
                     "source": "public_trends_discover",
                     "sourceKind": "derived",
-                    "coverageStatus": "observed",
-                    "methodologyVersion": "trends-v1",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "trends-v2",
                     "window": null
                   }
                 }
@@ -5935,6 +8231,187 @@
             }
           }
         ],
+        "x-public": true,
+        "x-scope": "trend:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/trends/{trend_type}/{trend_id}": {
+      "get": {
+        "operationId": "get_v1_trends_trend_type_trend_id",
+        "description": "One trend of a region: the same fields as the list, whether it is still listed (`onList`; `status` is `dropped` otherwise), its daily history over 90 days, the hashtag's description and the sample videos TikTok shows under it (id, post time, caption). A trend not seen in the region answers 404.",
+        "parameters": [
+          {
+            "name": "trend_type",
+            "in": "path",
+            "required": true,
+            "description": "`hashtag` or `sound`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hashtag",
+                "sound"
+              ]
+            }
+          },
+          {
+            "name": "trend_id",
+            "in": "path",
+            "required": true,
+            "description": "Hashtag name without `#`, or the sound id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "description": "Region code.",
+            "schema": {
+              "type": "string",
+              "default": "US"
+            }
+          }
+        ],
+        "tags": [
+          "Trends"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "trendType": "hashtag",
+                    "trendId": "SEAGames31",
+                    "region": "VN",
+                    "title": "SEAGames31",
+                    "rank": 11,
+                    "videoCount": 1424664,
+                    "viewCount": 20425896947,
+                    "firstSeenAt": "2026-11-02T13:00:42.163Z",
+                    "lastRefreshedAt": "2026-11-25T04:06:42.163Z",
+                    "category": "sports",
+                    "status": "cooling",
+                    "rankChange24h": 0,
+                    "rankChange7d": 0,
+                    "videoChange24h": -120,
+                    "videoChange7d": -943,
+                    "videoChangePct7d": -0.07,
+                    "viewChange7d": -1200000,
+                    "daysOnList": 22,
+                    "newestSampleAt": "2022-05-16T05:11:33.000Z",
+                    "description": null,
+                    "sparkline": [
+                      1425607,
+                      1425120,
+                      1424664
+                    ],
+                    "onList": true,
+                    "samples": [
+                      {
+                        "videoId": "7098000000000000001",
+                        "createdAt": "2022-05-16T05:11:33.000Z",
+                        "caption": "#SEAGames31 cổ vũ đội tuyển"
+                      }
+                    ],
+                    "history": [
+                      {
+                        "date": "2026-11-24",
+                        "rank": 11,
+                        "videoCount": 1424790,
+                        "viewCount": 20426100000
+                      },
+                      {
+                        "date": "2026-11-25",
+                        "rank": 11,
+                        "videoCount": 1424664,
+                        "viewCount": 20425896947
+                      }
+                    ]
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-25T04:06:42.163Z",
+                    "freshness": "near_realtime",
+                    "source": "public_trends_discover",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "trends-v2",
+                    "window": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, or not visible to the workspace (e.g. a creator it does not follow).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get one trend",
         "x-public": true,
         "x-scope": "trend:read",
         "x-credits": "cached-read"

@@ -8,6 +8,8 @@ from typing import Any
 
 from ._transport import TransportResponse
 
+_PLAN_LIMIT_CODES = frozenset({"module_not_entitled", "history_window_exceeded"})
+
 
 class TokTokDataError(Exception):
     """Every error the SDK raises for a failed API call.
@@ -17,12 +19,14 @@ class TokTokDataError(Exception):
 
     - ``status``: HTTP status (``0`` when no response was received).
     - ``code``: machine-readable code, e.g. ``rate_limit_exceeded``, ``credit_cap_exceeded``,
-      ``insufficient_scope``; ``http_error`` when the body was not a JSON envelope.
+      ``insufficient_scope``, ``module_not_entitled``, ``history_window_exceeded``,
+      ``account_suspended``; ``http_error`` when the body was not a JSON envelope.
     - ``message``: human-readable message.
     - ``request_id``: id to quote to support.
     - ``retryable``: whether the API says a retry may succeed.
     - ``retry_after``: seconds from the ``Retry-After`` header, if any.
-    - ``details``: the whole envelope (may carry ``resetAt`` and other extra fields).
+    - ``details``: the whole envelope (may carry ``resetAt``, ``historyWindowDays``,
+      ``requiredTier`` and other extra fields).
     """
 
     def __init__(
@@ -69,12 +73,22 @@ class TokTokDataError(Exception):
 
     @property
     def is_forbidden(self) -> bool:
-        """HTTP 403: ``insufficient_scope`` or ``module_not_entitled``."""
+        """HTTP 403: ``insufficient_scope``, ``module_not_entitled`` or
+        ``history_window_exceeded``."""
         return self.status == 403
 
     @property
+    def is_plan_limit(self) -> bool:
+        """HTTP 403 caused by the plan, not the key: ``module_not_entitled`` (the feature is
+        not in the plan) or ``history_window_exceeded`` (the record is older than the plan's
+        history window; ``details`` carries ``historyWindowDays`` and ``requiredTier``).
+        Upgrading the plan helps, retrying does not."""
+        return self.status == 403 and self.code in _PLAN_LIMIT_CODES
+
+    @property
     def is_unauthorized(self) -> bool:
-        """HTTP 401: missing, unknown, revoked or suspended key."""
+        """HTTP 401: missing, unknown or revoked key, or a suspended or deleted account
+        (codes ``account_suspended`` / ``account_deleted``)."""
         return self.status == 401
 
     @property

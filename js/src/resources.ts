@@ -5,17 +5,30 @@ import type {
   AlertRuleCreateInput,
   AlertRuleInput,
   ApiResponse,
+  BattleDetail,
+  BattlesData,
   BoardKey,
+  BoardScope,
   CreatorData,
+  CreatorLiveData,
   ExportJob,
   FollowPageData,
+  GifterGiftsData,
+  GifterListData,
+  GiftSendersData,
   JsonObject,
+  LiveBoardData,
   LiveComments,
   LivePerformanceData,
+  LiveScope,
   LiveSessionsData,
   OfficialBoardData,
   PendingResponse,
   RankingHistoryData,
+  RivalsData,
+  RosterStatus,
+  TrendDetail,
+  TrendsData,
   Usage,
   VideoCommentsData,
 } from "./types.js";
@@ -158,8 +171,11 @@ export class Creators {
     return paginate((p: CursorParams & { maxWaitMs?: number }) => this.following(uid, p), params, options);
   }
 
-  /** `GET /v1/creators/{uid}/gifters`: top gifters of the creator's rooms (Pro plan, `gifter:read`). */
-  gifters(uid: string, params: { window?: "7d" | "30d"; limit?: number } = {}): Promise<ApiResponse> {
+  /**
+   * `GET /v1/creators/{uid}/gifters`: top gifters of the creator's rooms (`gifter:read`). Below the Pro plan only
+   * the first 5 rows, with `data.teaser`.
+   */
+  gifters(uid: string, params: { window?: "7d" | "30d"; limit?: number } = {}): Promise<ApiResponse<GifterListData>> {
     return this.t.request("GET", `/v1/creators/${handle(uid)}/gifters`, { query: { ...params } });
   }
 
@@ -197,6 +213,11 @@ export class Agencies {
   /** `GET /v1/agencies/{agency_id}`. */
   get(agencyId: string): Promise<ApiResponse> {
     return this.t.request("GET", `/v1/agencies/${id(agencyId)}`);
+  }
+
+  /** `GET /v1/agencies/stats`: counts over the directory (optionally one region), size and revenue bands. */
+  stats(params: { region?: string } = {}): Promise<ApiResponse> {
+    return this.t.request("GET", "/v1/agencies/stats", { query: { ...params } });
   }
 }
 
@@ -251,9 +272,25 @@ export class Videos {
 export class Trends {
   constructor(private readonly t: Transport) {}
 
-  /** `GET /v1/trends`: trending hashtags and sounds of a region (default `US`). */
-  list(params: { region?: string; type?: "hashtag" | "sound" } = {}): Promise<ApiResponse> {
+  /**
+   * `GET /v1/trends`: TikTok's Discover list of a region (default `US`), by rank, with lifecycle `status`, category,
+   * 24 h / 7 d changes and a 30-day sparkline; trends that left the list in the last 7 days are under `dropped`.
+   */
+  list(params: { region?: string; type?: "hashtag" | "sound" } = {}): Promise<ApiResponse<TrendsData>> {
     return this.t.request("GET", "/v1/trends", { query: { ...params } });
+  }
+
+  /**
+   * `GET /v1/trends/{trend_type}/{trend_id}`: one trend with its 90-day history and sample videos. A hashtag's
+   * leading `#` is dropped.
+   */
+  get(
+    trendType: "hashtag" | "sound",
+    trendId: string,
+    params: { region?: string } = {},
+  ): Promise<ApiResponse<TrendDetail>> {
+    const trend = trendType === "hashtag" ? trendId.trim().replace(/^#/, "") : trendId;
+    return this.t.request("GET", `/v1/trends/${id(trendType)}/${id(trend)}`, { query: { ...params } });
   }
 }
 
@@ -285,9 +322,20 @@ export interface GifterListParams {
 export class Gifters {
   constructor(private readonly t: Transport) {}
 
-  /** `GET /v1/gifters`: who gifts in recorded rooms (Pro plan, `gifter:read`). */
-  list(params: GifterListParams = {}): Promise<ApiResponse> {
+  /**
+   * `GET /v1/gifters`: who gifts in recorded rooms (`gifter:read`). Below the Pro plan only the first 5 rows,
+   * with `data.teaser`.
+   */
+  list(params: GifterListParams = {}): Promise<ApiResponse<GifterListData>> {
     return this.t.request("GET", "/v1/gifters", { query: { ...params } });
+  }
+
+  /**
+   * `GET /v1/gifters/{gifter_user_id}`: one gifter in depth (totals against the previous window, 30 days per day,
+   * top creators, and a `profile` seen through the creators the workspace follows). Id or handle (`@` dropped).
+   */
+  get(gifterUserId: string, params: { window?: "7d" | "30d" } = {}): Promise<ApiResponse> {
+    return this.t.request("GET", `/v1/gifters/${handle(gifterUserId)}`, { query: { ...params } });
   }
 }
 
@@ -298,8 +346,85 @@ export interface SessionsParams extends CursorParams {
   creatorUniqueId?: string;
 }
 
+/** Time range of a creator's LIVE page: a preset `scope`, or a custom `from` + `to` (ISO 8601 or `Date`). */
+export interface LiveScopeParams {
+  scope?: LiveScope;
+  /** Custom range start; needs `to`. */
+  from?: string | Date;
+  /** Custom range end; needs `from`. */
+  to?: string | Date;
+}
+
+export interface LiveBoardParams {
+  /** `today` (default, from midnight in the workspace time zone), `7d` or `30d`. */
+  scope?: BoardScope;
+  /** Only creators with this roster status (`none`: not on the roster). */
+  rosterStatus?: RosterStatus;
+  /** Only creators of this roster group id (`none`: ungrouped). */
+  group?: string;
+}
+
+export type GiftBreakdownParams = LiveScopeParams & CursorParams;
+
 export class Live {
   constructor(private readonly t: Transport) {}
+
+  /**
+   * `GET /v1/live/board`: every creator on the workspace's watchlist, LIVE ones first, with diamonds per hour
+   * against their typical rate (`spiking`), presence over 7 days, top gifters and fleet KPIs.
+   */
+  board(params: LiveBoardParams = {}): Promise<ApiResponse<LiveBoardData>> {
+    return this.t.request("GET", "/v1/live/board", { query: { ...params } });
+  }
+
+  /**
+   * `GET /v1/creators/{uid}/live`: a followed creator's LIVE page for a scope (default `live`): status, KPIs,
+   * diamonds series, top gifters (first 5 below Pro, `giftersTeaser`) and gifts, 14-day schedule.
+   */
+  creator(uid: string, params: LiveScopeParams = {}): Promise<ApiResponse<CreatorLiveData>> {
+    return this.t.request("GET", `/v1/creators/${handle(uid)}/live`, { query: { ...params } });
+  }
+
+  /** `GET /v1/creators/{uid}/battles`: PK battles overlapping the scope (default `live`), the running one and the record. */
+  battles(uid: string, params: LiveScopeParams = {}): Promise<ApiResponse<BattlesData>> {
+    return this.t.request("GET", `/v1/creators/${handle(uid)}/battles`, { query: { ...params } });
+  }
+
+  /** `GET /v1/creators/{uid}/battles/{battle_id}`: one battle with its score timeline, lead changes and donors. */
+  battle(uid: string, battleId: string): Promise<ApiResponse<BattleDetail>> {
+    return this.t.request("GET", `/v1/creators/${handle(uid)}/battles/${id(battleId)}`);
+  }
+
+  /** `GET /v1/creators/{uid}/rivals`: PK opponents over the scope (default `30d`), most battles first. */
+  rivals(uid: string, params: LiveScopeParams = {}): Promise<ApiResponse<RivalsData>> {
+    return this.t.request("GET", `/v1/creators/${handle(uid)}/rivals`, { query: { ...params } });
+  }
+
+  /**
+   * `GET /v1/creators/{uid}/gifters/{gifter_id}/gifts`: what one gifter sent to the creator over the scope (paged,
+   * `gifter:read`). Below the Pro plan only the first 5 rows, with `data.teaser`.
+   */
+  gifterGifts(uid: string, gifterId: string, params: GiftBreakdownParams = {}): Promise<ApiResponse<GifterGiftsData>> {
+    return this.t.request("GET", `/v1/creators/${handle(uid)}/gifters/${id(gifterId)}/gifts`, { query: { ...params } });
+  }
+
+  /** Iterates over every page of {@link gifterGifts}. */
+  iterGifterGifts(uid: string, gifterId: string, params: GiftBreakdownParams = {}, options?: PaginateOptions) {
+    return paginate((p: GiftBreakdownParams) => this.gifterGifts(uid, gifterId, p), params, options);
+  }
+
+  /**
+   * `GET /v1/creators/{uid}/gifts/{gift_id}/senders`: who sent one gift to the creator over the scope (paged,
+   * `gifter:read`). Below the Pro plan only the first 5 rows, with `data.teaser`.
+   */
+  giftSenders(uid: string, giftId: string, params: GiftBreakdownParams = {}): Promise<ApiResponse<GiftSendersData>> {
+    return this.t.request("GET", `/v1/creators/${handle(uid)}/gifts/${id(giftId)}/senders`, { query: { ...params } });
+  }
+
+  /** Iterates over every page of {@link giftSenders}. */
+  iterGiftSenders(uid: string, giftId: string, params: GiftBreakdownParams = {}, options?: PaginateOptions) {
+    return paginate((p: GiftBreakdownParams) => this.giftSenders(uid, giftId, p), params, options);
+  }
 
   /** `GET /v1/live/sessions`: recorded sessions of followed creators, newest first (paged). */
   sessions(params: SessionsParams = {}): Promise<ApiResponse<LiveSessionsData>> {
@@ -311,7 +436,10 @@ export class Live {
     return paginate((p: SessionsParams) => this.sessions(p), params, options);
   }
 
-  /** `GET /v1/live/sessions/{session_id}`: one session with gift and gifter rollups. */
+  /**
+   * `GET /v1/live/sessions/{session_id}`: one session with gift and gifter rollups. A session older than the
+   * plan's history window throws a `TokTokDataError` with `isPlanLimit` (`history_window_exceeded`).
+   */
   session(sessionId: string): Promise<ApiResponse> {
     return this.t.request("GET", `/v1/live/sessions/${id(sessionId)}`);
   }
