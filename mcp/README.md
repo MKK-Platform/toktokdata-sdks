@@ -170,7 +170,7 @@ The creator LIVE tools (`creators_live`, `creators_battles`, `creators_rivals`,
 workspace follows.
 
 Plan limits come back as data, not errors: lists stop at the plan's history window (Free 7 days,
-Starter 90, Pro 180, Agency 365, Enterprise unlimited), and tables reserved for a higher tier return
+Starter 90, Pro 180, Agency unlimited), and tables reserved for a higher tier return
 their first rows with a `teaser` block (`rows`, `total`, `requiredTier`).
 
 ## When something goes wrong
@@ -181,10 +181,12 @@ Tools answer with a short explanation (`isError: true`) instead of failing:
 - **401**: the key was rejected, or its account is suspended (`account_suspended`) or deleted
   (`account_deleted`).
 - **402**: the workspace is out of credits, with the reset time.
-- **403**: the key lacks the tool's scope (named), the plan lacks the feature, or the data is older
+- **403**: the key lacks the tool's scope (named; a shopping board names `shop:read` too), the plan lacks the feature, or the data is older
   than the plan's history window (`history_window_exceeded`: the window in days and the tier that
   reaches it are named).
-- **429**: rate limited, with the retry time.
+- **429**: rate limited, with the retry time. Free, Starter and Pro allow one request every 30, 15 or 7
+  seconds per workspace (`request_interval_exceeded`); the client waits that out (up to 60 s, twice)
+  before a tool reports it, so space tool calls out on those plans.
 - **Still collecting (202)**: creator lookups and comment or follower collection can take longer than
   the wait budget; the tool says how many seconds to wait before calling it again (not an error).
 

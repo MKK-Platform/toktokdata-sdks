@@ -927,6 +927,7 @@ func TestRateLimitInfo(t *testing.T) {
 		h.Set("X-RateLimit-Remaining", "19")
 		h.Set("X-RateLimit-Minute-Limit", "1200")
 		h.Set("X-RateLimit-Minute-Remaining", "1187")
+		h.Set("X-RateLimit-Interval", "15")
 		okData(w)
 	})
 	c, _ := newTestClient(t, f)
@@ -937,7 +938,7 @@ func TestRateLimitInfo(t *testing.T) {
 		t.Fatalf("Regions: %v", err)
 	}
 	rl := c.LastRateLimit()
-	want := RateLimit{Limit: 20, Remaining: 19, MinuteLimit: 1200, MinuteRemaining: 1187, DailyLimit: -1, DailyRemaining: -1}
+	want := RateLimit{Limit: 20, Remaining: 19, MinuteLimit: 1200, MinuteRemaining: 1187, DailyLimit: -1, DailyRemaining: -1, Interval: 15}
 	if rl == nil || *rl != want {
 		t.Fatalf("LastRateLimit = %+v, want %+v", rl, want)
 	}

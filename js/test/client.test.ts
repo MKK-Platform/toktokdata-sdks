@@ -115,6 +115,7 @@ describe("requests", () => {
         "X-RateLimit-Minute-Remaining": "8999",
         "X-RateLimit-Daily-Limit": "1200000",
         "X-RateLimit-Daily-Remaining": "1199999",
+        "X-RateLimit-Interval": "7",
       }),
     );
     const c = client(fetch);
@@ -127,6 +128,7 @@ describe("requests", () => {
       minuteRemaining: 8999,
       dailyLimit: 1200000,
       dailyRemaining: 1199999,
+      interval: 7,
     });
   });
 });
@@ -191,6 +193,25 @@ describe("retries", () => {
     const promise = client(fetch).rankings.regions();
     await vi.advanceTimersByTimeAsync(2_900);
     expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(calls).toHaveLength(2);
+    await expect(promise).resolves.toMatchObject({ data: { regions: [] } });
+  });
+
+  it("waits out the plan's gap between requests (429 request_interval_exceeded)", async () => {
+    const { fetch, calls } = mockFetch(
+      json(
+        429,
+        { code: "request_interval_exceeded", message: "one request every 30 seconds", retryable: true },
+        { "Retry-After": "30", "X-RateLimit-Interval": "30" },
+      ),
+      ok({ regions: [] }),
+    );
+    const c = client(fetch);
+    const promise = c.rankings.regions();
+    await vi.advanceTimersByTimeAsync(29_900);
+    expect(calls).toHaveLength(1);
+    expect(c.lastRateLimit?.interval).toBe(30);
     await vi.advanceTimersByTimeAsync(200);
     expect(calls).toHaveLength(2);
     await expect(promise).resolves.toMatchObject({ data: { regions: [] } });

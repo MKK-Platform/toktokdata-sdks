@@ -20,7 +20,8 @@ const INSTRUCTIONS =
   "`provenance`: `sourceKind` says whether a number is TikTok's own (`official`) or computed by toktokdata.live " +
   "(`derived`), `coverageStatus` how complete it is. Treat a missing number as unknown, not 0. Plan limits come " +
   "back as data: lists stop at the plan's history window, and a table reserved for a higher tier returns its first " +
-  "rows with a `teaser` block (`rows`, `total`, `requiredTier`). Most tools cost " +
+  "rows with a `teaser` block (`rows`, `total`, `requiredTier`). Free, Starter and Pro plans allow one request " +
+  "every 30, 15 or 7 seconds (Agency has no gap): space tool calls out. Most tools cost " +
   "credits; `account_entitlements` and `account_usage` are free and show the plan, its limits and the remaining balance.";
 
 const text = (value: string, isError = false): CallToolResult => ({
@@ -33,7 +34,11 @@ function seconds(value: number | undefined): string {
 }
 
 /** Turns any failure into a short, actionable tool result for the model (and the person reading it). */
-export function errorResult(error: unknown, tool: Pick<ToolDef, "name" | "scope">, baseUrl?: string): CallToolResult {
+export function errorResult(
+  error: unknown,
+  tool: Pick<ToolDef, "name" | "scope"> & { scopes?: string[] },
+  baseUrl?: string,
+): CallToolResult {
   if (error instanceof PendingTimeoutError) {
     return text(
       `toktokdata.live is still collecting this data (status ${error.pendingStatus ?? "resolving"}` +
@@ -99,18 +104,28 @@ export function errorResult(error: unknown, tool: Pick<ToolDef, "name" | "scope"
         true,
       );
     }
-    case error.status === 403:
+    case error.status === 403: {
+      const scopes = tool.scopes?.length ? tool.scopes : [tool.scope];
+      const named = `${scopes.map((s) => `\`${s}\``).join(" and ")} scope${scopes.length > 1 ? "s" : ""}`;
       return text(
-        `The API key lacks the \`${tool.scope}\` scope that ${tool.name} needs (403 ${error.code}).${detail} Create ` +
-          `or edit a key with the \`${tool.scope}\` scope in the toktokdata.live dashboard.${ref}`,
+        `The API key lacks the ${named} that ${tool.name} needs (403 ${error.code}).${detail} Create ` +
+          `or edit a key with the ${named} in the toktokdata.live dashboard.${ref}`,
         true,
       );
+    }
     case error.status === 404:
       return text(`Not found (404 ${error.code}).${detail}${ref}`, true);
     case error.status === 429 && error.code === "daily_quota_exceeded":
       return text(
         `The daily request quota of this workspace is used up (429 daily_quota_exceeded).${detail}` +
           `${error.retryAfter !== undefined ? ` Retry in ${seconds(error.retryAfter)}.` : " Retry tomorrow."}${ref}`,
+        true,
+      );
+    case error.status === 429 && error.code === "request_interval_exceeded":
+      return text(
+        `This workspace's plan allows one API request every few seconds and the gap is not over yet ` +
+          `(429 request_interval_exceeded).${detail} Retry in ${seconds(error.retryAfter ?? 1)}, and space calls ` +
+          `out; a higher plan has a shorter gap (Agency none).${ref}`,
         true,
       );
     case error.status === 429:
@@ -161,7 +176,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
           const result = await tool.run(c, args, { maxWaitMs: maxWaitSeconds * 1000 });
           return text(result === undefined ? "null" : JSON.stringify(result));
         } catch (error) {
-          return errorResult(error, tool, baseUrl ?? DEFAULT_BASE_URL);
+          const scopes = tool.scopesFor?.(args);
+          return errorResult(error, scopes ? { ...tool, scopes } : tool, baseUrl ?? DEFAULT_BASE_URL);
         }
       },
     );

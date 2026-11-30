@@ -89,8 +89,10 @@ class RateLimit:
     """``X-RateLimit-*`` headers of the last response that carried them.
 
     ``limit``/``remaining`` are the per-second budget; ``minute_*`` and ``daily_*`` the
-    per-minute and per-day ones. A field is ``None`` when the header was absent
-    (for example no daily cap on the plan).
+    per-minute and per-day ones; ``interval`` the plan's shortest gap between two
+    requests of the workspace in seconds (Free 30, Starter 15, Pro 7; a request sooner
+    answers 429 ``request_interval_exceeded``). A field is ``None`` when the header was
+    absent (for example no daily cap or no gap on the plan).
     """
 
     limit: int | None = None
@@ -99,6 +101,7 @@ class RateLimit:
     minute_remaining: int | None = None
     daily_limit: int | None = None
     daily_remaining: int | None = None
+    interval: int | None = None
 
     @classmethod
     def from_headers(cls, headers: Mapping[str, str]) -> RateLimit | None:
@@ -110,6 +113,7 @@ class RateLimit:
             minute_remaining=_int_header(headers, "x-ratelimit-minute-remaining"),
             daily_limit=_int_header(headers, "x-ratelimit-daily-limit"),
             daily_remaining=_int_header(headers, "x-ratelimit-daily-remaining"),
+            interval=_int_header(headers, "x-ratelimit-interval"),
         )
         if info == cls():
             return None

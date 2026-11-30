@@ -534,4 +534,10 @@ export interface RateLimitInfo {
   minuteRemaining?: number;
   dailyLimit?: number;
   dailyRemaining?: number;
+  /**
+   * The plan's shortest gap between two requests of the workspace, in seconds
+   * (`X-RateLimit-Interval`: Free 30, Starter 15, Pro 7; absent on Agency). A request sooner answers
+   * 429 `request_interval_exceeded` with `Retry-After`.
+   */
+  interval?: number;
 }

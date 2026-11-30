@@ -3,6 +3,17 @@
 All notable changes to `@toktokdata.live/mcp`. The project follows
 [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- A refused shopping board names both scopes it needs (`rank:read` and `shop:read`), not only `rank:read`.
+- `429 request_interval_exceeded` explains the plan's gap between requests; the server instructions say
+  to space calls out on Free, Starter and Pro.
+- Docs: the plan limits of D78 (one request every 30 / 15 / 7 s on Free / Starter / Pro, answered
+  `429 request_interval_exceeded`; key caps and lifetimes); Enterprise is retired, Agency has
+  unlimited history; `live:stream` playback is not enabled yet (`503 live_playback_not_configured`).
+
 ## 0.2.0
 
 ### Added

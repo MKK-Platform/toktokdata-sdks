@@ -192,6 +192,7 @@ def test_last_rate_limit(client: TokTokData, transport: FakeTransport) -> None:
             "X-RateLimit-Minute-Remaining": "250",
             "X-RateLimit-Daily-Limit": "5000",
             "X-RateLimit-Daily-Remaining": "4321",
+            "X-RateLimit-Interval": "30",
         },
     )
     client.trends.list(region="US", type="hashtag")
@@ -202,6 +203,7 @@ def test_last_rate_limit(client: TokTokData, transport: FakeTransport) -> None:
         minute_remaining=250,
         daily_limit=5000,
         daily_remaining=4321,
+        interval=30,
     )
     # A response without the headers keeps the last known values.
     transport.add(200, ok())
