@@ -105,3 +105,6 @@ support@toktokdata.live.
 ## License
 
 [MIT](LICENSE)
+
+# Trust
+[![M8ven Score](https://m8ven.ai/badge/mcp/mkk-platform/toktokdata-sdks)](https://m8ven.ai/mcp/mkk-platform/toktokdata-sdks?s=readme)
