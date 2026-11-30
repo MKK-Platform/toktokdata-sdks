@@ -3,16 +3,25 @@
 All notable changes to `@toktokdata.live/mcp`. The project follows
 [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 0.3.0
+
+### Added
+
+- `live_creators`: LIVE history by creator (`GET /v1/live/creators`, `live:read`); 41 tools in all.
+- `live_sessions` takes the history filters and sort: `scope` (`1h`, `today`, `7d`, `30d`, `all`,
+  `range`), `from` / `to` (local days `YYYY-MM-DD` or ISO 8601 instants), `q`, `status`,
+  `minDuration`, `minDiamonds`, `sort` and `order` (`live_creators` takes the same).
 
 ### Changed
 
+- Requires `@toktokdata.live/sdk` 0.3.0.
+- A `403 insufficient_scope` names the scope the API reports in `requiredScope` when it sends one.
 - A refused shopping board names both scopes it needs (`rank:read` and `shop:read`), not only `rank:read`.
 - `429 request_interval_exceeded` explains the plan's gap between requests; the server instructions say
   to space calls out on Free, Starter and Pro.
 - Docs: the plan limits of D78 (one request every 30 / 15 / 7 s on Free / Starter / Pro, answered
   `429 request_interval_exceeded`; key caps and lifetimes); Enterprise is retired, Agency has
-  unlimited history; `live:stream` playback is not enabled yet (`503 live_playback_not_configured`).
+  unlimited history.
 
 ## 0.2.0
 

@@ -7,8 +7,8 @@ creators, recorded LIVE sessions, alerts and exports. Standard library only, Go 
 go get github.com/MKK-Platform/toktokdata-sdks/go
 ```
 
-Releases are tagged per module in this monorepo, so Go module tags look like `go/v0.2.0`
-(`go get github.com/MKK-Platform/toktokdata-sdks/go@v0.2.0` resolves that tag).
+Releases are tagged per module in this monorepo, so Go module tags look like `go/v0.3.0`
+(`go get github.com/MKK-Platform/toktokdata-sdks/go@v0.3.0` resolves that tag).
 
 ## Quickstart
 
@@ -114,12 +114,15 @@ client.Gifters.Get(ctx, "6987001122334455667", &toktokdata.GifterGetParams{Windo
 
 // Live: sessions, one session, timeline, compare, performance, refresh, playback, chat.
 client.Live.Sessions(ctx, &toktokdata.LiveSessionsParams{CreatorUniqueID: "linh.live"})
+client.Live.Sessions(ctx, &toktokdata.LiveSessionsParams{Scope: "7d", Status: "ended", MinDiamonds: 1000, Sort: "diamonds", Order: "desc"})
+client.Live.Sessions(ctx, &toktokdata.LiveSessionsParams{Scope: "range", From: "2026-11-01", To: "2026-11-07", Q: "linh"}) // local days
+client.Live.Creators(ctx, &toktokdata.LiveCreatorsParams{Scope: "30d", Sort: "sessions"}) // LIVE history by creator
 client.Live.Session(ctx, "session-id")
 client.Live.Timeline(ctx, "session-id")
 client.Live.Compare(ctx, []string{"session-a", "session-b"})
 client.Live.Performance(ctx, "linh.live", nil)
-client.Live.Refresh(ctx, "linh.live")                 // 202 queued, returned as is
-client.Live.Playback(ctx, "linh.live", nil)           // needs live:stream, 202 aware; not enabled yet (503)
+client.Live.Refresh(ctx, "linh.live")                 // 202 queued, returned as is; free, 10 a minute
+client.Live.Playback(ctx, "linh.live", nil)           // live:stream, 202 aware; 1,250 credits per new lookup
 client.Live.Comments(ctx, "linh.live", &toktokdata.LiveCommentsParams{After: "cursor"})
 
 // Live: the watchlist's live board, and a followed creator's LIVE page, PK battles, rivals and
@@ -145,7 +148,8 @@ client.Alerts.DeleteRule(ctx, "rule-id")
 client.Alerts.Fires(ctx, &toktokdata.AlertFiresParams{Since: "2026-11-01T00:00:00Z"})
 client.Alerts.Stats(ctx)
 
-// Exports.
+// Exports: "export" plus the dataset's read scope (live:read for live_sessions, rank:read for
+// rankings, gifter:read for gifters, trend:read for trends).
 created, _ := client.Exports.Create(ctx, &toktokdata.ExportCreateParams{Dataset: "live_sessions", Format: "csv", RangeDays: 7})
 var job toktokdata.ExportJob
 created.Decode(&job)
@@ -160,17 +164,37 @@ client.Account.Usage(ctx, &toktokdata.AccountUsageParams{Period: "2026-11-01"})
 
 (Errors are ignored above for brevity; check them in real code.)
 
+`Live.Sessions` and `Live.Creators` share the history filters: `Scope` (`1h`, `today`, `7d`, `30d`,
+`all`, or `range` with `From` + `To`: local days `YYYY-MM-DD` of the workspace time zone, both
+included, or ISO 8601 instants, `To` excluded; empty: the whole history window), `CreatorUniqueID`,
+`Q` (part of a handle), `Status` (`live` or `ended`), `MinDuration` (seconds), `MinDiamonds`, `Sort`
+and `Order`. Sessions sort by `started` (default), `duration`, `diamonds`, `peak` or `gifts`;
+creators by `diamonds` (default), `duration`, `sessions`, `peak`, `gifts` or `started` (the last
+session).
+
+Creating an export needs `export` and the scope that reads the same data (`rank:read` for
+`rankings`, plus `shop:read` for a shopping board); without it the `*APIError` has
+`Code: "insufficient_scope"` and `RequiredScope` names the missing scope.
+
+`Live.Playback` (`live:stream`) returns a signed, expiring HLS/FLV URL your player loads straight from
+TikTok's CDN. A lookup that makes TikTok resolve the room costs `live-playback` (1,250 credits),
+whatever it finds; an answer from a recent lookup of the same room (`cached: true`, the poll after a
+202) is a cached read. A workspace starts at most 2 / 5 / 10 / 20 new lookups a minute (Free /
+Starter / Pro / Agency), API keys and dashboard together; past that it answers
+`429 live_playback_limit_exceeded` with `Retry-After`. Check whether the creator is live first
+(`Live.Creator`). `Live.Refresh` is free and limited to 10 requests a minute per user.
+
 ## Errors
 
 Every non-2xx answer is a `*toktokdata.APIError` with `Status`, `Code`, `Message`, `RequestID`,
-`Retryable`, `RetryAfter` (from the header), `Details` (the whole envelope, which may carry
-`resetAt`) and the raw `Body`. A body that is not a JSON envelope still gives an `*APIError` with
+`Retryable`, `RetryAfter` (from the header), `RequiredScope` (on `insufficient_scope`: the scope the
+key needs), `Details` (the whole envelope, which may carry `resetAt`) and the raw `Body`. A body that is not a JSON envelope still gives an `*APIError` with
 `Code: "http_error"`.
 
 ```go
 _, err := client.Gifters.List(ctx, nil)
 switch {
-case toktokdata.IsRateLimited(err):     // 429
+case toktokdata.IsRateLimited(err):     // 429, e.g. request_interval_exceeded, live_playback_limit_exceeded
 case toktokdata.IsPaymentRequired(err): // 402, e.g. credit_cap_exceeded (Details["resetAt"])
 case toktokdata.IsPlanLimit(err):       // 403, module_not_entitled or history_window_exceeded
 case toktokdata.IsForbidden(err):       // 403, any other code, e.g. insufficient_scope
@@ -186,8 +210,8 @@ case err != nil:
 
 `IsForbidden` is true for every `403`, so test `IsPlanLimit` first. The common codes are
 constants: `CodeInsufficientScope`, `CodeModuleNotEntitled`, `CodeHistoryWindowExceeded`,
-`CodeCreditCapExceeded`, `CodeDailyQuotaExceeded`, `CodeAccountSuspended`, `CodeAccountDeleted`
-and `CodeHTTPError`.
+`CodeCreditCapExceeded`, `CodeDailyQuotaExceeded`, `CodeRequestIntervalExceeded`,
+`CodePlaybackLimitExceeded`, `CodeAccountSuspended`, `CodeAccountDeleted` and `CodeHTTPError`.
 
 ### Plan limits
 

@@ -159,7 +159,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -354,7 +354,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -538,7 +538,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -656,7 +656,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -794,7 +794,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -934,7 +934,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1032,7 +1032,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1257,7 +1257,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1432,7 +1432,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1527,7 +1527,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1615,7 +1615,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1718,7 +1718,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1866,7 +1866,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2102,7 +2102,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2419,7 +2419,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2697,7 +2697,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2813,7 +2813,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2941,7 +2941,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3069,7 +3069,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3215,7 +3215,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3419,7 +3419,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3616,7 +3616,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3775,7 +3775,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4012,7 +4012,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4203,7 +4203,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4340,7 +4340,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4382,16 +4382,18 @@
                       "lookup"
                     ],
                     "limits": {
-                      "requestsPerWindow": 150,
+                      "requestsPerWindow": 0,
                       "rateWindowMs": 1000,
-                      "apiRequestsPerSecond": 150,
-                      "requestsPerDay": 1200000,
-                      "requestsPerMinute": 9000,
+                      "apiRequestsPerSecond": 0,
+                      "requestsPerDay": 0,
+                      "requestsPerMinute": 0,
                       "maxApiKeys": 0,
+                      "minRequestIntervalSeconds": 0,
+                      "maxKeyLifetimeDays": 365,
                       "wsConcurrencyCap": 200,
                       "maxRoomMinutesPerMonth": 800000,
-                      "historyWindowDays": 365,
-                      "maxSeats": 10,
+                      "historyWindowDays": null,
+                      "maxSeats": 0,
                       "seatsUsed": 2,
                       "exportFormats": [
                         "csv",
@@ -4401,8 +4403,8 @@
                     },
                     "credits": {
                       "period": "2026-11-01",
-                      "monthlyAllotment": 36000000,
-                      "hardCap": 36000000,
+                      "monthlyAllotment": 14400000,
+                      "hardCap": 14400000,
                       "spent": 0,
                       "remaining": 0,
                       "resetAt": "2026-12-01T00:00:00.000Z"
@@ -4466,7 +4468,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4477,7 +4479,7 @@
           }
         },
         "summary": "Get plan and limits",
-        "description": "The workspace's plan, modules, rate limits and credit wallet for a billing period: `limits.watchlistMax` and `limits.watchlistUsed`, `limits.requestsPerMinute` (API-key requests per minute across the workspace's keys), `credits.hardCap` (the plan's credits plus the period's top-ups), `credits.resetAt` (when the period's credits reset), `exports` (in-app exports today; `perDay` is 0 on free and null, unlimited, on paid plans) and `money` (1 diamond in estimated gross USD, the creator's share and the monthly VND rate: estimates for display, never TikTok's payout).",
+        "description": "The workspace's plan, modules, rate limits and credit wallet for a billing period: `limits.watchlistMax` and `limits.watchlistUsed`, `limits.requestsPerMinute` (API-key requests per minute across the workspace's keys; 0 = unlimited, as for `apiRequestsPerSecond` and `requestsPerDay`), `limits.minRequestIntervalSeconds` (the shortest gap between two API-key requests of the workspace, all keys together; 0 = none; a request sooner answers 429 `request_interval_exceeded`), `limits.maxApiKeys` (0 = unlimited) and `limits.maxKeyLifetimeDays` (the longest an API key lives), `credits.hardCap` (the plan's credits plus the period's top-ups), `credits.resetAt` (when the period's credits reset), `exports` (in-app exports today; `perDay` is 0 on free and null, unlimited, on paid plans) and `money` (1 diamond in estimated gross USD, the creator's share and the monthly VND rate: estimates for display, never TikTok's payout).",
         "parameters": [
           {
             "name": "period",
@@ -4582,7 +4584,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4600,7 +4602,7 @@
       },
       "post": {
         "operationId": "post_v1_exports",
-        "description": "Builds a dataset: `live_sessions` (the followed sessions in the range), `rankings` (one official board as your plan sees it, masked rows stay masked; needs `rank:read`), `gifters` (the gifters of the recorded rooms, `rangeDays` up to 7 for 7 days else 30, optional `region`; needs `gifter:read` and the Pro plan), `watchlist` or `recruit_pipeline` (the recruit marks, from the Pro plan; both signed-in sessions only). Up to 1,000 rows the job comes back `ready` (201); above that it is `pending` (202) and is built in the background: poll it until `ready`. Every file carries its provenance: CSV rows end with `source`, `observed_at`, `coverage_status` and `methodology`, a workbook adds a `Provenance` sheet. Charged only when an API key creates it.",
+        "description": "Builds a dataset. Besides `export`, the key needs the scope that reads the same data: `live_sessions` (the followed sessions in the range; needs `live:read`), `rankings` (one official board as your plan sees it, masked rows stay masked; needs `rank:read`, and `shop:read` for a shopping board), `gifters` (the gifters of the recorded rooms, `rangeDays` up to 7 for 7 days else 30, optional `region`; needs `gifter:read` and the Pro plan), `trends` (a region's Discover trends, default `US`; needs `trend:read`). Without it the answer is `403 insufficient_scope` with the missing scope in `requiredScope`. `watchlist` and `recruit_pipeline` (the recruit marks, from the Pro plan) export from signed-in sessions only. Up to 1,000 rows the job comes back `ready` (201); above that it is `pending` (202) and is built in the background: poll it until `ready`. Every file carries its provenance: CSV rows end with `source`, `observed_at`, `coverage_status` and `methodology`, a workbook adds a `Provenance` sheet. Charged only when an API key creates it.",
         "tags": [
           "Exports"
         ],
@@ -4670,7 +4672,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4703,7 +4705,8 @@
                       "rankings",
                       "watchlist",
                       "recruit_pipeline",
-                      "gifters"
+                      "gifters",
+                      "trends"
                     ]
                   },
                   "board": {
@@ -4713,7 +4716,7 @@
                   "region": {
                     "type": "string",
                     "default": "VN",
-                    "description": "Region for `rankings` (and the creators for `gifters`)."
+                    "description": "Region for `rankings` (and the creators for `gifters`, the Discover list for `trends`, default `US`)."
                   },
                   "leagueTier": {
                     "type": "string",
@@ -4827,7 +4830,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4904,7 +4907,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5026,7 +5029,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5476,7 +5479,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5581,7 +5584,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5762,7 +5765,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5887,7 +5890,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6093,7 +6096,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6142,6 +6145,267 @@
             "description": "Only creators of this roster group id (`none`: ungrouped).",
             "schema": {
               "type": "string"
+            }
+          }
+        ],
+        "x-public": true,
+        "x-scope": "live:read",
+        "x-credits": "cached-read"
+      }
+    },
+    "/v1/live/creators": {
+      "get": {
+        "operationId": "get_v1_live_creators",
+        "description": "One row per creator on the workspace's watchlist (a manager: their assigned hosts): LIVE now or not, and over the scope the sessions, total LIVE seconds, diamonds, gifts, peak viewers, the last session and one cell per local day of the workspace time zone (`days`; `null` = not observed). Same filters as the session list; `status` keeps creators LIVE now (`live`) or not (`ended`), and with `minDuration` or `minDiamonds` only the sessions that pass count.",
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "items": [
+                      {
+                        "handle": "linh.live",
+                        "uid": "6990000000000000001",
+                        "nickname": "Linh",
+                        "avatarUrl": null,
+                        "isLive": false,
+                        "liveSource": null,
+                        "liveSessionId": null,
+                        "liveSince": null,
+                        "sessions": 2,
+                        "liveSeconds": 14400,
+                        "diamonds": 7500,
+                        "gifts": 120,
+                        "peakViewers": 2000,
+                        "lastSession": {
+                          "id": "f18eaa3e-a762-543d-9ea5-178271dc43f9",
+                          "startedAt": "2026-11-01T07:51:44.935Z",
+                          "endedAt": "2026-11-01T09:51:44.935Z",
+                          "durationSeconds": 7200,
+                          "totalGiftDiamonds": 5000
+                        },
+                        "days": [
+                          {
+                            "day": "2026-10-30",
+                            "sessions": 0,
+                            "seconds": 0,
+                            "diamonds": 0
+                          },
+                          {
+                            "day": "2026-10-31",
+                            "sessions": 1,
+                            "seconds": 7200,
+                            "diamonds": 2500
+                          },
+                          {
+                            "day": "2026-11-01",
+                            "sessions": 1,
+                            "seconds": 7200,
+                            "diamonds": 5000
+                          }
+                        ]
+                      }
+                    ],
+                    "from": "2026-10-30",
+                    "to": "2026-11-01",
+                    "timeZone": "Asia/Ho_Chi_Minh",
+                    "historyWindowDays": 365,
+                    "historyTruncated": false
+                  },
+                  "provenance": {
+                    "observedAt": "2026-11-01T09:51:44.935Z",
+                    "freshness": "historical",
+                    "source": "platform_observed_live_stream",
+                    "sourceKind": "derived",
+                    "coverageStatus": "partial",
+                    "methodologyVersion": "live-history-v1",
+                    "window": {
+                      "from": "2026-10-29T17:00:00.000Z",
+                      "to": "2026-11-01T10:00:00.000Z",
+                      "label": "range"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter or body; `code` names the problem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or unknown API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the scope, or the plan does not include the feature.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Summarize LIVE history by creator",
+        "parameters": [
+          {
+            "name": "creatorUniqueId",
+            "in": "query",
+            "required": false,
+            "description": "Only this creator (handle without `@`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "`1h`, `today` (from midnight in the workspace time zone), `7d`, `30d`, `all` or `range` with `from` and `to`. Without it: the whole history window.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all",
+                "range"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Range start: a local day `YYYY-MM-DD` of the workspace time zone (included) or an ISO 8601 instant.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Range end: a local day `YYYY-MM-DD` (included) or an ISO 8601 instant (excluded). At most 400 days after `from`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Part of the creator handle (with or without `@`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "`live`: still running; `ended`: recorded and finished.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "ended"
+              ]
+            }
+          },
+          {
+            "name": "minDuration",
+            "in": "query",
+            "required": false,
+            "description": "Only sessions of at least this many seconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "minDiamonds",
+            "in": "query",
+            "required": false,
+            "description": "Only sessions with at least this many diamonds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "desc",
+                "asc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort key; `started` is the last session.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "diamonds",
+                "duration",
+                "sessions",
+                "peak",
+                "gifts",
+                "started"
+              ],
+              "default": "diamonds"
             }
           }
         ],
@@ -6258,7 +6522,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6422,7 +6686,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6441,7 +6705,7 @@
     "/v1/live/creators/{uid}/playback": {
       "get": {
         "operationId": "get_v1_live_creators_uid_playback",
-        "description": "The signed, expiring video URL of the creator's current LIVE room. Your player loads it directly from TikTok's CDN (`source: tiktok-cdn`); toktokdata.live never proxies the video. `hlsUrl` is preferred; `flvUrl` is the source of FLV-only rooms (play it with an MSE engine such as mpegts.js); at least one is set on `status: live`, and `expiresAt` is when that URL stops working. `renditions` is often empty. `avatarUrl`, `followerCount` and `region` are null when unknown. Other answers: `status: offline` (not live), `status: no_playback` (live, but TikTok exposes no playable source), 202 `status: resolving` (poll the same URL after `Retry-After`), 503 `collection_saturated` or `live_playback_upstream_unavailable` (retry), and 503 `live_playback_not_configured` while the feature is off on this deployment (do not retry). Needs the `live:stream` scope, not `live:read`.",
+        "description": "The signed, expiring video URL of the creator's current LIVE room. Your player loads it directly from TikTok's CDN (`source: tiktok-cdn`); toktokdata.live never proxies the video. `hlsUrl` is preferred; `flvUrl` is the source of FLV-only rooms (play it with an MSE engine such as mpegts.js); at least one is set on `status: live`, and `expiresAt` is when that URL stops working. `renditions` is often empty. `avatarUrl`, `followerCount` and `region` are null when unknown. Other answers: `status: offline` (not live), `status: no_playback` (live, but TikTok exposes no playable source), 202 `status: resolving` (poll the same URL after `Retry-After`), 503 `collection_saturated` or `live_playback_upstream_unavailable` (retry), and 503 `live_playback_not_configured` while the feature is off on this deployment (do not retry). Needs the `live:stream` scope, not `live:read`. An answer that makes TikTok resolve the room costs `live-playback` (1,250 credits), whatever it finds, including the 202 that starts it; an answer from a recent lookup of the same room (`cached: true`, the poll after a 202, another request's lookup, a recent `offline`) is a cached read. A workspace starts at most 2 (Free), 5 (Starter), 10 (Pro) or 20 (Agency) new lookups in any 60 seconds, API keys and dashboard together; past that it answers 429 `live_playback_limit_exceeded` with `Retry-After`. To know whether a creator is live, call `GET /v1/creators/{uid}/live` first.",
         "parameters": [
           {
             "name": "uid",
@@ -6517,7 +6781,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6546,7 +6810,7 @@
     "/v1/live/creators/{uid}/refresh": {
       "post": {
         "operationId": "post_v1_live_creators_uid_refresh",
-        "description": "Asks the workers to check now whether the creator is live. Billed at the refresh rate.",
+        "description": "Queues a refresh request for the creator and answers `202` with its `jobId`. The workers accept the job but do not fetch anything from TikTok for it yet, so it changes no data. Free (no credits), limited to 10 requests a minute per user (429 with `Retry-After` beyond that).",
         "parameters": [
           {
             "name": "uid",
@@ -6598,16 +6862,6 @@
               }
             }
           },
-          "402": {
-            "description": "The workspace's credit wallet cannot cover the call; `resetAt` says when the credits reset.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "403": {
             "description": "The key lacks the scope, or the plan does not include the feature.",
             "content": {
@@ -6619,7 +6873,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6632,13 +6886,13 @@
         "summary": "Queue a live-status refresh",
         "x-public": true,
         "x-scope": "live:read",
-        "x-credits": "live-refresh"
+        "x-credits": "free"
       }
     },
     "/v1/live/sessions": {
       "get": {
         "operationId": "get_v1_live_sessions",
-        "description": "Sessions toktokdata.live recorded for the creators on the workspace's watchlist and the rooms its members track, newest first; other workspaces' sessions never appear. A session still running has `endedAt: null`.",
+        "description": "Sessions toktokdata.live recorded for the creators on the workspace's watchlist and the rooms its members track, newest first; other workspaces' sessions never appear. A session still running has `endedAt: null` and comes first on the first page. A session counts in the range it started in, within the plan's history window; `sort` and `order` hold across pages.",
         "tags": [
           "Live"
         ],
@@ -6688,7 +6942,8 @@
                     ],
                     "nextCursor": null,
                     "historyWindowDays": 365,
-                    "historyTruncated": false
+                    "historyTruncated": false,
+                    "timeZone": "Asia/Ho_Chi_Minh"
                   },
                   "provenance": {
                     "observedAt": "2026-11-01T09:51:44.935Z",
@@ -6744,7 +6999,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6763,6 +7018,112 @@
             "description": "Only this creator's sessions (handle without `@`).",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "`1h`, `today` (from midnight in the workspace time zone), `7d`, `30d`, `all` or `range` with `from` and `to`. Without it: the whole history window.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1h",
+                "today",
+                "7d",
+                "30d",
+                "all",
+                "range"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Range start: a local day `YYYY-MM-DD` of the workspace time zone (included) or an ISO 8601 instant.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Range end: a local day `YYYY-MM-DD` (included) or an ISO 8601 instant (excluded). At most 400 days after `from`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Part of the creator handle (with or without `@`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "`live`: still running; `ended`: recorded and finished.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "ended"
+              ]
+            }
+          },
+          {
+            "name": "minDuration",
+            "in": "query",
+            "required": false,
+            "description": "Only sessions of at least this many seconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "minDiamonds",
+            "in": "query",
+            "required": false,
+            "description": "Only sessions with at least this many diamonds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "Sort direction.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "desc",
+                "asc"
+              ],
+              "default": "desc"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Sort key.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "started",
+                "duration",
+                "diamonds",
+                "peak",
+                "gifts"
+              ],
+              "default": "started"
             }
           },
           {
@@ -6924,7 +7285,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7073,7 +7434,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7252,7 +7613,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7370,7 +7731,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7543,7 +7904,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7704,7 +8065,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7866,7 +8227,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8042,7 +8403,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8195,7 +8556,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8401,7 +8762,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8488,7 +8849,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8627,7 +8988,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8769,7 +9130,7 @@
             }
           },
           "429": {
-            "description": "Request rate exceeded (per second, per minute or per day); honour `Retry-After`.",
+            "description": "Request rate exceeded (the plan's gap between two requests, per second, per minute or per day; `code` says which); honour `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8818,6 +9179,10 @@
             "type": "string",
             "format": "date-time",
             "description": "On `credit_cap_exceeded`: when the credits reset."
+          },
+          "requiredScope": {
+            "type": "string",
+            "description": "On `insufficient_scope` for a missing scope: the scope the key needs."
           }
         },
         "example": {

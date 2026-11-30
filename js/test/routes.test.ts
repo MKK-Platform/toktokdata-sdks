@@ -151,3 +151,106 @@ describe("0.2.0 errors", () => {
     }
   });
 });
+
+describe("0.3.0 routes", () => {
+  it("live.sessions sends the history filters and sort", async () => {
+    const r = await one((c) =>
+      c.live.sessions({
+        creatorUniqueId: "linh.live",
+        scope: "range",
+        from: "2026-11-01",
+        to: new Date("2026-11-08T00:00:00Z"),
+        q: "@linh",
+        status: "ended",
+        minDuration: 600,
+        minDiamonds: 100,
+        sort: "diamonds",
+        order: "asc",
+        cursor: "c1",
+        limit: 20,
+      }),
+    );
+    expect(r).toMatchObject({ method: "GET", path: "/v1/live/sessions" });
+    expect(r.query).toEqual({
+      creatorUniqueId: "linh.live",
+      scope: "range",
+      from: "2026-11-01",
+      to: "2026-11-08T00:00:00.000Z",
+      q: "@linh",
+      status: "ended",
+      minDuration: "600",
+      minDiamonds: "100",
+      sort: "diamonds",
+      order: "asc",
+      cursor: "c1",
+      limit: "20",
+    });
+    expect((await one((c) => c.live.sessions())).search).toBe("");
+  });
+
+  it("iterSessions keeps the filters across pages", async () => {
+    const page = (cursor: string | null) => ok({ items: [{ id: "s" }], nextCursor: cursor });
+    const { fetch, calls } = mockFetch(page("c1"), page(null));
+    let pages = 0;
+    for await (const _ of client(fetch).live.iterSessions({ scope: "7d", sort: "peak", status: "live" })) pages++;
+    expect(pages).toBe(2);
+    expect(calls.map((x) => x.url.searchParams.get("cursor"))).toEqual([null, "c1"]);
+    expect(calls.every((x) => x.url.searchParams.get("sort") === "peak" && x.url.searchParams.get("scope") === "7d")).toBe(true);
+  });
+
+  it("live.creators summarizes LIVE history by creator", async () => {
+    const r = await one((c) =>
+      c.live.creators({ scope: "30d", q: "linh", status: "live", minDiamonds: 1000, sort: "sessions", order: "desc" }),
+    );
+    expect(r).toMatchObject({
+      method: "GET",
+      path: "/v1/live/creators",
+      query: { scope: "30d", q: "linh", status: "live", minDiamonds: "1000", sort: "sessions", order: "desc" },
+    });
+    expect((await one((c) => c.live.creators())).search).toBe("");
+    const { fetch } = mockFetch(
+      ok({ items: [{ handle: "linh.live", isLive: false, sessions: 2, days: [null] }], from: "2026-10-30", to: "2026-11-01", timeZone: "Asia/Ho_Chi_Minh", historyWindowDays: 365, historyTruncated: false }),
+    );
+    const { data } = await client(fetch).live.creators();
+    expect(data.items[0]!.sessions).toBe(2);
+    expect(data.timeZone).toBe("Asia/Ho_Chi_Minh");
+  });
+
+  it("exports.create accepts the trends dataset", async () => {
+    const { fetch, calls } = mockFetch(json(201, { id: "j1", dataset: "trends", status: "ready" }));
+    const job = await client(fetch).exports.create({ dataset: "trends", format: "csv", region: "US" });
+    expect(job.dataset).toBe("trends");
+    expect(JSON.parse(calls[0]!.body!)).toEqual({ dataset: "trends", format: "csv", region: "US" });
+  });
+});
+
+describe("0.3.0 errors", () => {
+  it("requiredScope names the scope an insufficient_scope answer misses", async () => {
+    const { fetch } = mockFetch(
+      json(403, { code: "insufficient_scope", message: "This API key does not have the required scope `rank:read`.", requiredScope: "rank:read", retryable: false }),
+    );
+    const e = (await client(fetch)
+      .exports.create({ dataset: "rankings", format: "csv", board: "daily" })
+      .catch((x: unknown) => x)) as TokTokDataError;
+    expect(e.isForbidden).toBe(true);
+    expect(e.requiredScope).toBe("rank:read");
+    expect(e.details?.requiredScope).toBe("rank:read");
+  });
+
+  it("requiredScope is undefined without the field", async () => {
+    const { fetch } = mockFetch(json(403, { code: "module_not_entitled", message: "Needs Pro." }));
+    const e = (await client(fetch).live.session("s1").catch((x: unknown) => x)) as TokTokDataError;
+    expect(e.requiredScope).toBeUndefined();
+  });
+
+  it("live_playback_limit_exceeded is a 429 with Retry-After", async () => {
+    const { fetch, calls } = mockFetch(
+      json(429, { code: "live_playback_limit_exceeded", message: "Your plan allows 2 new LIVE video lookups per minute.", retryable: true }, { "retry-after": "17" }),
+    );
+    const e = (await client(fetch, { maxRetries: 0 }).live.playback("linh.live").catch((x: unknown) => x)) as TokTokDataError;
+    expect(e.isRateLimited).toBe(true);
+    expect(e.code).toBe("live_playback_limit_exceeded");
+    expect(e.retryAfter).toBe(17);
+    expect(calls).toHaveLength(1);
+  });
+});

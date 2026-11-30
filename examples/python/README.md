@@ -4,7 +4,7 @@
 |---|---|---|
 | `leaderboard.py` | Top 10 of an official board (`hourly` by default) for a region | `rank:read` |
 | `creator_report.py` | Profile (waits through `202` while the creator is being looked up), content analysis, and up to 30 recent LIVE sessions read with the `iter_sessions` generator | `creator:read`, `live:read` |
-| `export_csv.py` | Creates a `rankings` CSV export, waits until it is ready, downloads it to a file | `export` |
+| `export_csv.py` | Creates a `rankings` CSV export, waits until it is ready, downloads it to a file | `export` + `rank:read` (every export also needs its dataset's read scope) |
 | `webhook_server.py` | Standard-library `http.server` that verifies alert webhook signatures with `verify_webhook` and prints each alert | none (the alert rule needs `webhook:manage`) |
 
 ## Setup

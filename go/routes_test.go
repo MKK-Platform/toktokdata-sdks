@@ -20,8 +20,8 @@ func requestURL(c call) string {
 }
 
 func TestVersion(t *testing.T) {
-	if Version != "0.2.0" {
-		t.Fatalf("Version = %q, want 0.2.0", Version)
+	if Version != "0.3.0" {
+		t.Fatalf("Version = %q, want 0.3.0", Version)
 	}
 }
 

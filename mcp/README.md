@@ -2,8 +2,8 @@
 
 A local [Model Context Protocol](https://modelcontextprotocol.io) server for the
 [toktokdata.live](https://toktokdata.live) API. It gives Claude, Cursor, VS Code, Windsurf and other
-MCP clients 40 read-only tools: official TikTok LIVE rankings, creator profiles and follow graph,
-recorded LIVE sessions, the watchlist live board, creator LIVE pages, PK battles and rivals, gifts,
+MCP clients 41 read-only tools: official TikTok LIVE rankings, creator profiles and follow graph,
+recorded LIVE sessions and LIVE history by creator, the watchlist live board, creator LIVE pages, PK battles and rivals, gifts,
 gifters, agencies, trends and your credit usage.
 
 It runs on your machine over stdio (`npx -y @toktokdata.live/mcp`), talks to `https://api.toktokdata.live`
@@ -14,7 +14,7 @@ with your API key, and never writes anything: no alerts, exports, refreshes or v
 1. Create an API key in the toktokdata.live dashboard (**Settings → API keys**) with the scopes of the
    tools you want (see [Tools](#tools)). Keys look like `ttk_live_<id>_<secret>`.
 2. Add the server to your client with the key in `TOKTOKDATA_API_KEY` (snippets below).
-3. Restart the client. The server prints `toktokdata MCP ready: 40 tools, base https://api.toktokdata.live`
+3. Restart the client. The server prints `toktokdata MCP ready: 41 tools, base https://api.toktokdata.live`
    to stderr (the client's MCP log).
 
 Requires Node.js 20 or newer.
@@ -141,6 +141,7 @@ nothing.
 | `gifters_list` | `GET /v1/gifters` (first 5 rows below Pro) | `gifter:read` | credits |
 | `gifters_get` | `GET /v1/gifters/{gifter_user_id}` | `gifter:read` | credits |
 | `live_sessions` | `GET /v1/live/sessions` | `live:read` | credits |
+| `live_creators` | `GET /v1/live/creators` | `live:read` | credits |
 | `live_session` | `GET /v1/live/sessions/{session_id}` | `live:read` | credits |
 | `live_session_timeline` | `GET /v1/live/sessions/{session_id}/timeline` | `live:read` | credits |
 | `live_sessions_compare` | `GET /v1/live/sessions/compare` | `live:read` | credits |
@@ -169,6 +170,14 @@ The creator LIVE tools (`creators_live`, `creators_battles`, `creators_rivals`,
 `live_board` takes `scope` `today` (default), `7d` or `30d`. They only answer for creators the
 workspace follows.
 
+`live_sessions` and `live_creators` (LIVE history by creator: sessions, LIVE seconds, diamonds, gifts,
+peak viewers, the last session and one cell per local day) share the history filters: `scope` (`1h`,
+`today`, `7d`, `30d`, `all`, or `range` with `from` + `to`: local days `YYYY-MM-DD` of the workspace
+time zone or ISO 8601 instants; no scope: the whole history window), `creatorUniqueId`, `q` (part of a
+handle), `status` (`live` or `ended`), `minDuration` (seconds), `minDiamonds` and `order` (`desc` or
+`asc`). `sort` is `started` (default), `duration`, `diamonds`, `peak` or `gifts` for sessions, and
+`diamonds` (default), `duration`, `sessions`, `peak`, `gifts` or `started` for creators.
+
 Plan limits come back as data, not errors: lists stop at the plan's history window (Free 7 days,
 Starter 90, Pro 180, Agency unlimited), and tables reserved for a higher tier return
 their first rows with a `teaser` block (`rows`, `total`, `requiredTier`).
@@ -181,7 +190,7 @@ Tools answer with a short explanation (`isError: true`) instead of failing:
 - **401**: the key was rejected, or its account is suspended (`account_suspended`) or deleted
   (`account_deleted`).
 - **402**: the workspace is out of credits, with the reset time.
-- **403**: the key lacks the tool's scope (named; a shopping board names `shop:read` too), the plan lacks the feature, or the data is older
+- **403**: the key lacks the tool's scope (named: the API's `requiredScope` when it sends one; a shopping board names `shop:read` too), the plan lacks the feature, or the data is older
   than the plan's history window (`history_window_exceeded`: the window in days and the tier that
   reaches it are named).
 - **429**: rate limited, with the retry time. Free, Starter and Pro allow one request every 30, 15 or 7

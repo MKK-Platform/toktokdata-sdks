@@ -4,7 +4,7 @@
 |---|---|---|
 | `cmd/leaderboard` | Top 10 of an official board (`hourly` by default) for a region | `rank:read` |
 | `cmd/creator-report` | Profile (waits through `202` while the creator is being looked up), content analysis, and up to 30 recent LIVE sessions read with the `Live.SessionsIter` page iterator | `creator:read`, `live:read` |
-| `cmd/export-csv` | Creates a `rankings` CSV export, waits until it is ready (bounded by the context), downloads it to a file | `export` |
+| `cmd/export-csv` | Creates a `rankings` CSV export, waits until it is ready (bounded by the context), downloads it to a file | `export` + `rank:read` (every export also needs its dataset's read scope) |
 | `cmd/webhook-server` | `net/http` server that verifies alert webhook signatures with `VerifyWebhook` and prints each alert | none (the alert rule needs `webhook:manage`) |
 
 ## Setup

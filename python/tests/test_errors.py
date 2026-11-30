@@ -95,6 +95,57 @@ def test_history_window_exceeded_details(transport: FakeTransport, clock: FakeCl
     assert len(transport.calls) == 1
 
 
+def test_insufficient_scope_names_the_required_scope(
+    transport: FakeTransport, clock: FakeClock
+) -> None:
+    transport.add(
+        403,
+        {
+            "code": "insufficient_scope",
+            "message": "This API key does not have the required scope `rank:read`.",
+            "retryable": False,
+            "requiredScope": "rank:read",
+        },
+    )
+    client = make_client(transport, clock)
+    with pytest.raises(TokTokDataError) as info:
+        client.exports.create(dataset="rankings", format="csv", board="daily")
+    err = info.value
+    assert err.is_forbidden
+    assert not err.is_plan_limit
+    assert err.required_scope == "rank:read"
+    assert err.details["requiredScope"] == "rank:read"
+    assert len(transport.calls) == 1
+
+
+def test_required_scope_is_none_without_the_field(
+    transport: FakeTransport, clock: FakeClock
+) -> None:
+    transport.add(403, {"code": "module_not_entitled", "message": "Needs Pro."})
+    with pytest.raises(TokTokDataError) as info:
+        make_client(transport, clock).live.session("s-1")
+    assert info.value.required_scope is None
+
+
+def test_live_playback_limit_is_rate_limited(transport: FakeTransport, clock: FakeClock) -> None:
+    transport.add(
+        429,
+        {
+            "code": "live_playback_limit_exceeded",
+            "message": "Your plan allows 2 new LIVE video lookups per minute.",
+            "retryable": True,
+        },
+        headers={"Retry-After": "17"},
+    )
+    with pytest.raises(TokTokDataError) as info:
+        make_client(transport, clock, max_retries=0).live.playback("linh.live")
+    err = info.value
+    assert err.is_rate_limited
+    assert err.code == "live_playback_limit_exceeded"
+    assert err.retry_after == 17
+    assert len(transport.calls) == 1
+
+
 def test_plan_limit_without_envelope_is_not_a_plan_limit(
     transport: FakeTransport, clock: FakeClock
 ) -> None:

@@ -258,10 +258,66 @@ ROUTES: list[Route] = [
     # live
     (
         "/v1/live/sessions",
-        lambda c: c.live.sessions(creator_unique_id="linh.live", cursor="c", limit=10),
+        lambda c: c.live.sessions(
+            creator_unique_id="linh.live",
+            scope="range",
+            from_=dt.date(2026, 11, 1),
+            to="2026-11-07",
+            q="@linh",
+            status="ended",
+            min_duration=600,
+            min_diamonds=100,
+            sort="diamonds",
+            order="asc",
+            cursor="c",
+            limit=10,
+        ),
         "GET",
         "/v1/live/sessions",
-        {"creatorUniqueId": "linh.live", "cursor": "c", "limit": "10"},
+        {
+            "creatorUniqueId": "linh.live",
+            "scope": "range",
+            "from": "2026-11-01",
+            "to": "2026-11-07",
+            "q": "@linh",
+            "status": "ended",
+            "minDuration": "600",
+            "minDiamonds": "100",
+            "sort": "diamonds",
+            "order": "asc",
+            "cursor": "c",
+            "limit": "10",
+        },
+        None,
+    ),
+    (
+        "/v1/live/creators",
+        lambda c: c.live.creators(
+            creator_unique_id="linh.live",
+            scope="range",
+            from_=dt.datetime(2026, 11, 1, tzinfo=dt.timezone.utc),
+            to=dt.datetime(2026, 11, 8, tzinfo=dt.timezone.utc),
+            q="linh",
+            status="live",
+            min_duration=60,
+            min_diamonds=1000,
+            sort="sessions",
+            order="desc",
+        ),
+        "GET",
+        "/v1/live/creators",
+        {
+            "creatorUniqueId": "linh.live",
+            "scope": "range",
+            "from": "2026-11-01T00:00:00+00:00",
+            "to": "2026-11-08T00:00:00+00:00",
+            "q": "linh",
+            "status": "live",
+            "minDuration": "60",
+            "minDiamonds": "1000",
+            "sort": "sessions",
+            "order": "desc",
+        },
         None,
     ),
     (
@@ -527,7 +583,7 @@ def test_every_public_operation_is_covered() -> None:
     ops = _public_operations()
     covered = {(r[2], r[0]) for r in ROUTES}
     assert covered == set(ops), {"missing": set(ops) - covered, "extra": covered - set(ops)}
-    assert len(ops) == 55
+    assert len(ops) == 56
 
 
 @pytest.mark.skipif(not OPENAPI.exists(), reason="openapi/openapi.json is not next to the SDK")
@@ -579,3 +635,15 @@ def test_literal_types_match_openapi_enums() -> None:
     assert set(get_args(_types.RosterStatus)) == _query_enum(board, "rosterStatus")
     gifter = ops[("GET", "/v1/gifters/{gifter_user_id}")]
     assert set(get_args(_types.GifterWindow)) == _query_enum(gifter, "window")
+    sessions = ops[("GET", "/v1/live/sessions")]
+    creators = ops[("GET", "/v1/live/creators")]
+    for history in (sessions, creators):
+        assert set(get_args(_types.LiveHistoryScope)) == _query_enum(history, "scope")
+        assert set(get_args(_types.LiveSessionStatus)) == _query_enum(history, "status")
+        assert set(get_args(_types.SortOrder)) == _query_enum(history, "order")
+    assert set(get_args(_types.LiveSessionsSort)) == _query_enum(sessions, "sort")
+    assert set(get_args(_types.LiveCreatorsSort)) == _query_enum(creators, "sort")
+    export = ops[("POST", "/v1/exports")]["requestBody"]["content"]["application/json"]
+    assert set(get_args(_types.ExportDataset)) == set(
+        export["schema"]["properties"]["dataset"]["enum"]
+    )

@@ -42,8 +42,13 @@ type ExportJob struct {
 // ExportCreateParams is the body of ExportsService.Create. Empty optional
 // fields are left out of the JSON.
 type ExportCreateParams struct {
-	// Dataset is required: "live_sessions", "rankings", "watchlist",
-	// "recruit_pipeline" or "gifters".
+	// Dataset is required: "live_sessions", "rankings", "gifters", "trends",
+	// "watchlist" or "recruit_pipeline". Besides "export", the key needs the
+	// scope that reads the same data: live_sessions live:read, rankings
+	// rank:read (and shop:read for a shopping board), gifters gifter:read
+	// (Pro plan), trends trend:read; without it the API answers 403
+	// "insufficient_scope" with APIError.RequiredScope. watchlist and
+	// recruit_pipeline export from signed-in sessions only.
 	Dataset string `json:"dataset"`
 
 	// Format is required: "csv" or "xlsx" (xlsx needs a plan that includes
@@ -54,8 +59,8 @@ type ExportCreateParams struct {
 	// RankingsService.Official.
 	Board string `json:"board,omitempty"`
 
-	// Region is the region for rankings (and the creators for gifters); API
-	// default VN.
+	// Region is the region for rankings (API default VN), the creators for
+	// gifters, or the Discover list for trends (API default US).
 	Region string `json:"region,omitempty"`
 
 	// LeagueTier filters rankings by league tier, A1 ... D5.

@@ -1,7 +1,8 @@
 """Export an official board as CSV and save it to a file.
 
 Usage: python export_csv.py [REGION] [BOARD] [OUT_FILE]     e.g. python export_csv.py VN daily
-Scope: export
+Scopes: export and rank:read (an export also needs the read scope of its dataset; shop:read
+for a shopping board)
 """
 
 import sys

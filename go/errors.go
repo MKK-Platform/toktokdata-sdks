@@ -26,14 +26,16 @@ var ErrPendingTimeout = errors.New("toktokdata: still pending when the wait time
 // Error codes of the API envelope (APIError.Code) that the helpers and
 // callers commonly switch on.
 const (
-	CodeInsufficientScope     = "insufficient_scope"
-	CodeModuleNotEntitled     = "module_not_entitled"
-	CodeHistoryWindowExceeded = "history_window_exceeded"
-	CodeCreditCapExceeded     = "credit_cap_exceeded"
-	CodeDailyQuotaExceeded    = "daily_quota_exceeded"
-	CodeAccountSuspended      = "account_suspended"
-	CodeAccountDeleted        = "account_deleted"
-	CodeHTTPError             = "http_error"
+	CodeInsufficientScope       = "insufficient_scope"
+	CodeModuleNotEntitled       = "module_not_entitled"
+	CodeHistoryWindowExceeded   = "history_window_exceeded"
+	CodeCreditCapExceeded       = "credit_cap_exceeded"
+	CodeDailyQuotaExceeded      = "daily_quota_exceeded"
+	CodeRequestIntervalExceeded = "request_interval_exceeded"
+	CodePlaybackLimitExceeded   = "live_playback_limit_exceeded"
+	CodeAccountSuspended        = "account_suspended"
+	CodeAccountDeleted          = "account_deleted"
+	CodeHTTPError               = "http_error"
 )
 
 // APIError is returned for every non-2xx answer of the API (and, with Status
@@ -63,6 +65,12 @@ type APIError struct {
 
 	// RetryAfter is the Retry-After header of the answer, or 0 when absent.
 	RetryAfter time.Duration
+
+	// RequiredScope is, on "insufficient_scope" for a missing scope, the
+	// scope the key needs (the envelope's requiredScope, for example
+	// "rank:read"); empty otherwise. An export needs "export" and the
+	// dataset's read scope.
+	RequiredScope string
 
 	// Details is the whole decoded JSON envelope (it may carry extra fields
 	// such as resetAt), or nil when the body was not a JSON object.
@@ -100,8 +108,10 @@ func hasStatus(err error, status int) bool {
 	return ok && apiErr.Status == status
 }
 
-// IsRateLimited reports whether err is a 429 answer (per-second, per-minute
-// or daily limit; check Code for "daily_quota_exceeded").
+// IsRateLimited reports whether err is a 429 answer: the plan's gap between
+// two requests ("request_interval_exceeded"), a per-second, per-minute or
+// daily limit ("daily_quota_exceeded"), or the workspace's LIVE video
+// lookups per minute ("live_playback_limit_exceeded"); check Code.
 func IsRateLimited(err error) bool {
 	return hasStatus(err, http.StatusTooManyRequests)
 }
@@ -114,9 +124,9 @@ func IsPaymentRequired(err error) bool {
 }
 
 // IsForbidden reports whether err is a 403 answer: the key lacks the scope
-// ("insufficient_scope"), the plan lacks the feature ("module_not_entitled")
-// or the data is older than the plan's history window
-// ("history_window_exceeded").
+// ("insufficient_scope", with APIError.RequiredScope), the plan lacks the
+// feature ("module_not_entitled") or the data is older than the plan's
+// history window ("history_window_exceeded").
 func IsForbidden(err error) bool {
 	return hasStatus(err, http.StatusForbidden)
 }
@@ -184,6 +194,7 @@ func newAPIError(status int, header http.Header, body []byte, now time.Time) *AP
 		e.Code, _ = envelope["code"].(string)
 		e.Message, _ = envelope["message"].(string)
 		e.RequestID, _ = envelope["requestId"].(string)
+		e.RequiredScope, _ = envelope["requiredScope"].(string)
 		if retryable, ok := envelope["retryable"].(bool); ok {
 			e.Retryable = retryable
 			e.hasRetryable = true

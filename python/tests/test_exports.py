@@ -33,6 +33,9 @@ def test_create_sends_only_set_fields_in_camel_case(
         "region": "VN",
         "rangeDays": 7,
     }
+    transport.add(201, job("ready", dataset="trends"))
+    client.exports.create(dataset="trends", format="csv", region="US")
+    assert transport.last.json == {"dataset": "trends", "format": "csv", "region": "US"}
 
 
 def test_wait_until_ready_polls(

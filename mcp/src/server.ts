@@ -15,7 +15,7 @@ export interface ServerOptions {
 
 const INSTRUCTIONS =
   "Read-only access to the toktokdata.live API: official TikTok LIVE rankings, creator profiles and follow graph, " +
-  "recorded LIVE sessions, the watchlist live board, creator LIVE pages, PK battles and rivals, gifts, gifters, " +
+  "recorded LIVE sessions and LIVE history by creator, the watchlist live board, creator LIVE pages, PK battles and rivals, gifts, gifters, " +
   "agencies, trends and the account's credit usage. Every answer carries " +
   "`provenance`: `sourceKind` says whether a number is TikTok's own (`official`) or computed by toktokdata.live " +
   "(`derived`), `coverageStatus` how complete it is. Treat a missing number as unknown, not 0. Plan limits come " +
@@ -105,7 +105,8 @@ export function errorResult(
       );
     }
     case error.status === 403: {
-      const scopes = tool.scopes?.length ? tool.scopes : [tool.scope];
+      // The API names the missing scope in `requiredScope`; fall back to what the tool needs.
+      const scopes = error.requiredScope ? [error.requiredScope] : tool.scopes?.length ? tool.scopes : [tool.scope];
       const named = `${scopes.map((s) => `\`${s}\``).join(" and ")} scope${scopes.length > 1 ? "s" : ""}`;
       return text(
         `The API key lacks the ${named} that ${tool.name} needs (403 ${error.code}).${detail} Create ` +

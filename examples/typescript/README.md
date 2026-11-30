@@ -4,7 +4,7 @@
 |---|---|---|
 | `leaderboard.ts` | Top 10 of an official board (`hourly` by default) for a region, plus the rate-limit headers of the call | `rank:read` |
 | `creator-report.ts` | Profile (waits through `202` while the creator is being looked up), content analysis, and up to 30 recent LIVE sessions read with the paging iterator | `creator:read`, `live:read` |
-| `export-csv.ts` | Creates a `rankings` CSV export, waits until it is ready, downloads it to a file | `export` |
+| `export-csv.ts` | Creates a `rankings` CSV export, waits until it is ready, downloads it to a file | `export` + `rank:read` (every export also needs its dataset's read scope) |
 | `webhook-server.ts` | `node:http` server that verifies alert webhook signatures with `verifyWebhook` (from `@toktokdata.live/sdk/webhooks`, Node only) and prints each alert | none (the alert rule needs `webhook:manage`) |
 
 ## Setup

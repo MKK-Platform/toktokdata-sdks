@@ -83,7 +83,8 @@ More clients in [`mcp/README.md`](mcp/README.md).
 - Waits on `202` ("still collecting") for creator lookups, follow lists, video comments and LIVE
   playback, up to three minutes.
 - Cursor pagination helpers.
-- One error type with `status`, `code`, `message`, `requestId` and `retryable`.
+- One error type with `status`, `code`, `message`, `requestId`, `retryable` and, on a missing
+  scope, `requiredScope`.
 - The last response's `X-RateLimit-*` figures.
 - Webhook signature verification for alert rules (`x-toktokdata-signature`).
 

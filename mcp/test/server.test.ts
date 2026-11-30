@@ -34,6 +34,7 @@ const EXPECTED = [
   "gifters_list",
   "gifters_get",
   "live_sessions",
+  "live_creators",
   "live_session",
   "live_session_timeline",
   "live_sessions_compare",
@@ -90,10 +91,10 @@ afterEach(() => {
 });
 
 describe("tool registration", () => {
-  it("lists exactly the 40 read-only tools", async () => {
+  it("lists exactly the 41 read-only tools", async () => {
     const client = await connect({ client: mockClient(json(200, {})).client });
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(40);
+    expect(tools).toHaveLength(41);
     expect(tools.map((t) => t.name).sort()).toEqual([...EXPECTED].sort());
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -200,6 +201,51 @@ describe("tool calls", () => {
     }
   });
 
+  it("maps the live history filters of live_sessions and live_creators", async () => {
+    const { client, calls } = mockClient(json(200, { data: {} }));
+    const filters = {
+      creatorUniqueId: "linh.live",
+      scope: "range",
+      from: "2026-11-01",
+      to: "2026-11-07",
+      q: "@linh",
+      status: "ended",
+      minDuration: 600,
+      minDiamonds: 0,
+      order: "asc",
+    };
+    const sent = {
+      creatorUniqueId: "linh.live",
+      scope: "range",
+      from: "2026-11-01",
+      to: "2026-11-07",
+      q: "@linh",
+      status: "ended",
+      minDuration: "600",
+      minDiamonds: "0",
+      order: "asc",
+    };
+    const sessions = await call({ client }, "live_sessions", { ...filters, sort: "diamonds", cursor: "c1", limit: 20 });
+    expect(sessions.isError, sessions.text).toBe(false);
+    expect(calls[0]!.url.pathname).toBe("/v1/live/sessions");
+    expect(Object.fromEntries(calls[0]!.url.searchParams)).toEqual({ ...sent, sort: "diamonds", cursor: "c1", limit: "20" });
+    const creators = await call({ client }, "live_creators", { ...filters, sort: "sessions" });
+    expect(creators.isError, creators.text).toBe(false);
+    expect(calls[1]!.url.pathname).toBe("/v1/live/creators");
+    expect(Object.fromEntries(calls[1]!.url.searchParams)).toEqual({ ...sent, sort: "sessions" });
+    await call({ client }, "live_creators");
+    expect(calls[2]!.url.search).toBe("");
+  });
+
+  it("rejects bad live history filters before calling the API", async () => {
+    const { client, calls } = mockClient(json(200, {}));
+    expect((await call({ client }, "live_sessions", { scope: "live" })).isError).toBe(true);
+    expect((await call({ client }, "live_sessions", { sort: "sessions" })).isError).toBe(true);
+    expect((await call({ client }, "live_creators", { from: "last week", to: "2026-11-07" })).isError).toBe(true);
+    expect((await call({ client }, "live_creators", { minDiamonds: -1 })).isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
   it("rejects a bad scope or date before calling the API", async () => {
     const { client, calls } = mockClient(json(200, {}));
     expect((await call({ client }, "live_board", { scope: "live" })).isError).toBe(true);
@@ -248,6 +294,15 @@ describe("error mapping", () => {
     const result = await call({ client }, "gifters_list");
     expect(result.isError).toBe(true);
     expect(result.text).toContain("`gifter:read`");
+  });
+
+  it("names the scope the API reports in requiredScope", async () => {
+    const { client } = mockClient(
+      json(403, { code: "insufficient_scope", message: "This API key does not have the required scope `shop:read`.", requiredScope: "shop:read" }),
+    );
+    const result = await call({ client }, "rankings_official", { board: "shopping_daily" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("lacks the `shop:read` scope that rankings_official needs");
   });
 
   it("names shop:read too when a shopping board is refused", async () => {
