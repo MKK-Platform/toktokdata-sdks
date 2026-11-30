@@ -26,7 +26,8 @@ class TokTokDataError(Exception):
     - ``retryable``: whether the API says a retry may succeed.
     - ``retry_after``: seconds from the ``Retry-After`` header, if any.
     - ``details``: the whole envelope (may carry ``resetAt``, ``historyWindowDays``,
-      ``requiredTier`` and other extra fields).
+      ``requiredTier``, ``requiredScope`` and other extra fields).
+    - ``required_scope``: on ``insufficient_scope``, the scope the key needs (``rank:read``...).
     """
 
     def __init__(
@@ -62,8 +63,18 @@ class TokTokDataError(Exception):
         )
 
     @property
+    def required_scope(self) -> str | None:
+        """On ``insufficient_scope`` (403) for a missing scope: the scope the key needs, from
+        the envelope's ``requiredScope`` (``None`` otherwise). An export needs ``export`` and
+        the dataset's read scope (``rank:read`` for ``rankings``...)."""
+        scope = self.details.get("requiredScope")
+        return scope if isinstance(scope, str) and scope else None
+
+    @property
     def is_rate_limited(self) -> bool:
-        """HTTP 429: per-second, per-minute or daily (``daily_quota_exceeded``) limit."""
+        """HTTP 429: the plan's gap between two requests (``request_interval_exceeded``), a
+        per-second, per-minute or daily (``daily_quota_exceeded``) limit, or the workspace's
+        LIVE video lookups per minute (``live_playback_limit_exceeded``)."""
         return self.status == 429
 
     @property
@@ -73,8 +84,8 @@ class TokTokDataError(Exception):
 
     @property
     def is_forbidden(self) -> bool:
-        """HTTP 403: ``insufficient_scope``, ``module_not_entitled`` or
-        ``history_window_exceeded``."""
+        """HTTP 403: ``insufficient_scope`` (see :attr:`required_scope`),
+        ``module_not_entitled`` or ``history_window_exceeded``."""
         return self.status == 403
 
     @property

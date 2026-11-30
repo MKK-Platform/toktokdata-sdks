@@ -17,12 +17,25 @@ GiftSort = Literal["coins", "name", "recent"]
 TrendType = Literal["hashtag", "sound"]
 LiveScope = Literal["live", "1h", "today", "7d", "30d", "all"]
 """Time range of a creator's LIVE page and its cards (battles, rivals, gift breakdowns)."""
+LiveHistoryScope = Literal["1h", "today", "7d", "30d", "all", "range"]
+"""Time range of ``live.sessions`` and ``live.creators`` (``range`` takes ``from_`` + ``to``;
+no scope: the whole history window)."""
+LiveSessionStatus = Literal["live", "ended"]
+"""Session state filter of ``live.sessions`` and ``live.creators``."""
+LiveSessionsSort = Literal["started", "duration", "diamonds", "peak", "gifts"]
+"""Sort key of ``live.sessions`` (API default ``started``)."""
+LiveCreatorsSort = Literal["diamonds", "duration", "sessions", "peak", "gifts", "started"]
+"""Sort key of ``live.creators`` (API default ``diamonds``; ``started`` is the last session)."""
+SortOrder = Literal["desc", "asc"]
 BoardScope = Literal["today", "7d", "30d"]
 """Time range of the totals on ``live.board``."""
 RosterStatus = Literal["active", "paused", "left", "none"]
 """Roster filter of ``live.board`` (``none``: not on the roster)."""
 DeliveryStatus = Literal["delivered", "failed", "capped"]
-ExportDataset = Literal["live_sessions", "rankings", "watchlist", "recruit_pipeline", "gifters"]
+ExportDataset = Literal[
+    "live_sessions", "rankings", "gifters", "trends", "watchlist", "recruit_pipeline"
+]
+"""Dataset of ``exports.create``; each needs ``export`` plus the scope that reads the same data."""
 ExportFormat = Literal["csv", "xlsx"]
 AlertScope = Literal["creator", "any", "watchlist", "gifter_watchlist"]
 AlertEventType = Literal[
@@ -135,10 +148,15 @@ __all__ = [
     "GifterSegment",
     "GifterWindow",
     "JSONDict",
+    "LiveCreatorsSort",
+    "LiveHistoryScope",
     "LiveScope",
+    "LiveSessionStatus",
+    "LiveSessionsSort",
     "RankingPeriod",
     "RateLimit",
     "RosterStatus",
+    "SortOrder",
     "Teaser",
     "TrendType",
 ]

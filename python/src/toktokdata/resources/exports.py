@@ -28,6 +28,13 @@ class Exports(Resource):
     ) -> JSONDict:
         """``POST /v1/exports``.
 
+        Besides ``export``, the key needs the scope that reads the same data:
+        ``live_sessions`` ``live:read``, ``rankings`` ``rank:read`` (and ``shop:read`` for a
+        shopping board), ``gifters`` ``gifter:read`` (Pro plan), ``trends`` ``trend:read``
+        (``region`` defaults to ``US``). Without it the API answers 403
+        ``insufficient_scope`` and the error's ``required_scope`` names the missing scope.
+        ``watchlist`` and ``recruit_pipeline`` export from signed-in sessions only.
+
         Returns the job as is: ``status: "ready"`` (201, up to 1,000 rows) or ``"pending"``
         (202); use :meth:`wait_until_ready` for the latter.
         """

@@ -17,7 +17,7 @@ import (
 )
 
 // Version is the SDK version, sent as User-Agent: toktokdata-go/<Version>.
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 // DefaultBaseURL is the API origin used when neither WithBaseURL nor the
 // TOKTOKDATA_BASE_URL environment variable is set.

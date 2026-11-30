@@ -94,12 +94,17 @@ client.gifters.get("6987001122334455667", window="30d")  # user id or handle
 
 # live
 client.live.sessions(creator_unique_id="linh.live", limit=50)
+client.live.sessions(scope="7d", status="ended", min_diamonds=1000, sort="diamonds", order="desc")
+client.live.sessions(scope="range", from_="2026-11-01", to="2026-11-07", q="linh")  # local days
+by_creator = client.live.creators(scope="30d", sort="sessions")  # LIVE history by creator
+for row in by_creator["data"]["items"]:
+    print(row["handle"], row["isLive"], row["sessions"], row["liveSeconds"], row["diamonds"])
 client.live.session("<session id>")
 client.live.timeline("<session id>")
 client.live.compare(["<session id>", "<session id>"])  # 2 to 4 ids
 client.live.performance("linh.live")
-client.live.refresh("linh.live")  # 202 {"queued": true, "jobId": ...}
-client.live.playback("linh.live")  # needs live:stream; not enabled yet (503 live_playback_not_configured)
+client.live.refresh("linh.live")  # 202 {"queued": true, "jobId": ...}; free, 10 a minute
+client.live.playback("linh.live")  # live:stream; 1,250 credits per new lookup
 chat = client.live.comments("linh.live")
 newer = client.live.comments("linh.live", after=chat["cursor"])
 
@@ -131,7 +136,7 @@ client.alerts.deliveries(status="failed", since="2026-11-01T00:00:00Z")
 client.alerts.stats()
 client.alerts.delete_rule(rule_id)  # returns None (204)
 
-# exports
+# exports: `export` plus the dataset's read scope (rank:read here; trends needs trend:read)
 job = client.exports.create(dataset="rankings", format="csv", board="daily", region="VN")
 job = client.exports.wait_until_ready(job["id"])  # no-op when it is already ready
 if job["status"] == "ready":
@@ -142,6 +147,27 @@ client.exports.list()
 client.account.entitlements()
 client.account.usage(limit=50)
 ```
+
+`live.sessions` and `live.creators` share the history filters: `scope` (`1h`, `today`, `7d`, `30d`,
+`all`, or `range` with `from_` + `to`: local days `YYYY-MM-DD` or `date`s of the workspace time zone,
+both included, or ISO 8601 instants / `datetime`s, `to` excluded; no scope: the whole history
+window), `creator_unique_id`, `q` (part of a handle), `status` (`live` or `ended`), `min_duration`
+(seconds), `min_diamonds`, `sort` and `order`. Sessions sort by `started` (default), `duration`,
+`diamonds`, `peak` or `gifts`; creators by `diamonds` (default), `duration`, `sessions`, `peak`,
+`gifts` or `started` (the last session).
+
+Exports need `export` plus the scope that reads the same data: `live:read` for `live_sessions`,
+`rank:read` for `rankings` (plus `shop:read` for a shopping board), `gifter:read` for `gifters` (Pro
+plan), `trend:read` for `trends`. Without it the call raises `403 insufficient_scope` and
+`err.required_scope` names the missing scope.
+
+`live.playback` (`live:stream`) returns a signed, expiring HLS/FLV URL your player loads straight from
+TikTok's CDN. A lookup that makes TikTok resolve the room costs `live-playback` (1,250 credits),
+whatever it finds; an answer from a recent lookup of the same room (`cached: true`, the poll after a
+202) is a cached read. A workspace starts at most 2 / 5 / 10 / 20 new lookups a minute (Free /
+Starter / Pro / Agency), API keys and dashboard together; past that it answers
+`429 live_playback_limit_exceeded` with `Retry-After`. Check whether the creator is live first
+(`live.creator`). `live.refresh` is free and limited to 10 requests a minute per user.
 
 Type hints list the accepted enum values (for example `period: "current" | "history"`), and
 `toktokdata.AlertRuleInput` describes the alert rule body (event types include
@@ -206,7 +232,7 @@ except TokTokDataError as err:
     elif err.is_plan_limit:  # 403 module_not_entitled / history_window_exceeded
         print("needs plan", err.details.get("requiredTier"))
     elif err.is_forbidden:  # any other 403, e.g. insufficient_scope (key lacks a scope)
-        ...
+        print("missing scope", err.required_scope)
     elif err.is_unauthorized:  # 401, incl. account_suspended / account_deleted
         ...
     elif err.is_not_found:  # 404
@@ -221,11 +247,12 @@ except TokTokDataError as err:
 | `request_id` | Quote it to support |
 | `retryable` | The API's hint whether a retry may succeed |
 | `retry_after` | Seconds from the `Retry-After` header, or `None` |
-| `details` | The whole error envelope (for example `resetAt`, `historyWindowDays`, `requiredTier`) |
+| `required_scope` | On `insufficient_scope`: the scope the key needs (`rank:read`, ...), else `None` |
+| `details` | The whole error envelope (for example `resetAt`, `historyWindowDays`, `requiredTier`, `requiredScope`) |
 
 | Helper | True for |
 |---|---|
-| `is_rate_limited` | `429` (per second, per minute, or `daily_quota_exceeded`) |
+| `is_rate_limited` | `429` (`request_interval_exceeded`, per second, per minute, `daily_quota_exceeded` or `live_playback_limit_exceeded`) |
 | `is_payment_required` | `402` `credit_cap_exceeded` |
 | `is_forbidden` | every `403`: `insufficient_scope`, `module_not_entitled`, `history_window_exceeded` |
 | `is_plan_limit` | `403` with `module_not_entitled` or `history_window_exceeded`: upgrade the plan, a retry does not help. `history_window_exceeded` carries `historyWindowDays` and `requiredTier` |

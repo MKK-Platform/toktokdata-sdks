@@ -1,6 +1,6 @@
 // Export an official board as CSV and save it to a file.
 // Usage: npx tsx export-csv.ts [REGION] [BOARD] [OUT_FILE]     e.g. npx tsx export-csv.ts VN daily
-// Scope: export
+// Scopes: export and rank:read (an export also needs the read scope of its dataset; shop:read for a shopping board)
 import { writeFile } from 'node:fs/promises';
 import { TokTokData } from '@toktokdata.live/sdk';
 import { exitWithError } from './common.js';

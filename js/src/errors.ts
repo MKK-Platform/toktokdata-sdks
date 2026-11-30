@@ -10,6 +10,8 @@ export interface ErrorEnvelope {
   historyWindowDays?: number | null;
   /** On `history_window_exceeded` (403): the lowest plan tier whose window reaches the data. */
   requiredTier?: string;
+  /** On `insufficient_scope` (403) for a missing scope: the scope the key needs (`rank:read`, ...). */
+  requiredScope?: string;
   [key: string]: unknown;
 }
 
@@ -53,7 +55,19 @@ export class TokTokDataError extends Error {
     this.details = init.details;
   }
 
-  /** 429: too many requests (per second, minute or day). */
+  /**
+   * On `insufficient_scope` (403) for a missing scope: the scope the key needs (from `details.requiredScope`).
+   * An export of a dataset needs `export` and the dataset's read scope (`rank:read` for `rankings`, ...).
+   */
+  get requiredScope(): string | undefined {
+    const scope = this.details?.requiredScope;
+    return typeof scope === "string" && scope !== "" ? scope : undefined;
+  }
+
+  /**
+   * 429: too many requests: the plan's gap between two requests (`request_interval_exceeded`), per second,
+   * minute or day, or the workspace's LIVE video lookups per minute (`live_playback_limit_exceeded`).
+   */
   get isRateLimited(): boolean {
     return this.status === 429;
   }
@@ -64,7 +78,7 @@ export class TokTokDataError extends Error {
   }
 
   /**
-   * 403: the key lacks the scope (`insufficient_scope`), the plan lacks the module (`module_not_entitled`) or the
+   * 403: the key lacks the scope (`insufficient_scope`, with {@link requiredScope}), the plan lacks the module (`module_not_entitled`) or the
    * data is older than the plan's history window (`history_window_exceeded`). See {@link isPlanLimit}.
    */
   get isForbidden(): boolean {

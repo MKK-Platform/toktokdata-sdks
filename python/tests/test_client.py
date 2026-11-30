@@ -66,7 +66,7 @@ def test_json_body_and_content_type(client: TokTokData, transport: FakeTransport
 
 
 def test_version_and_timeout_option(transport: FakeTransport, clock: FakeClock) -> None:
-    assert toktokdata.__version__ == "0.2.0"
+    assert toktokdata.__version__ == "0.3.0"
     client = make_client(transport, clock, timeout=5)
     transport.add(200, ok())
     client.trends.list()

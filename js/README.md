@@ -128,14 +128,34 @@ A trend's `status` is its lifecycle on TikTok's Discover list: `new` (listed at 
 
 ```ts
 await client.live.sessions({ creatorUniqueId: "linh.live", limit: 50 });
+await client.live.sessions({ scope: "7d", status: "ended", minDiamonds: 1000, sort: "diamonds", order: "desc" });
+await client.live.sessions({ scope: "range", from: "2026-11-01", to: "2026-11-07", q: "linh" }); // local days, both included
+const { data: byCreator } = await client.live.creators({ scope: "30d", sort: "sessions" }); // LIVE history by creator
+for (const row of byCreator.items) console.log(row.handle, row.isLive, row.sessions, row.liveSeconds, row.diamonds);
 await client.live.session(sessionId);
 await client.live.timeline(sessionId);
 await client.live.compare([idA, idB]);                    // 2 to 4 ids
 await client.live.performance("linh.live", { limit: 50 });
-await client.live.refresh("linh.live");                   // POST, returns { queued, jobId }
-await client.live.playback("linh.live");                  // signed HLS/FLV URL, 202 aware; not enabled yet (503 live_playback_not_configured)
+await client.live.refresh("linh.live");                   // POST, returns { queued, jobId }; free, 10 a minute
+await client.live.playback("linh.live");                  // signed HLS/FLV URL, 202 aware; 1,250 credits per new lookup
 const chat = await client.live.comments("linh.live");     // free; poll with { after: chat.cursor }
 ```
+
+`sessions` and `creators` share the history filters: `scope` (`1h`, `today`, `7d`, `30d`, `all`, or
+`range` with `from` + `to`: local days `YYYY-MM-DD` of the workspace time zone, both included, or ISO
+8601 instants / `Date`s, `to` excluded; no scope: the whole history window), `creatorUniqueId`, `q`
+(part of a handle), `status` (`live` or `ended`), `minDuration` (seconds), `minDiamonds`, `sort` and
+`order`. Sessions sort by `started` (default), `duration`, `diamonds`, `peak` or `gifts`, and
+`sort` / `order` hold across pages; creators sort by `diamonds` (default), `duration`, `sessions`,
+`peak`, `gifts` or `started` (the last session). A session counts in the range it started in.
+
+`playback` (`live:stream`) returns a signed, expiring HLS/FLV URL your player loads straight from
+TikTok's CDN. A lookup that makes TikTok resolve the room costs `live-playback` (1,250 credits),
+whatever it finds; an answer from a recent lookup of the same room (`cached: true`, the poll after a
+202) is a cached read. A workspace starts at most 2 / 5 / 10 / 20 new lookups a minute (Free /
+Starter / Pro / Agency), API keys and dashboard together; past that it answers
+`429 live_playback_limit_exceeded` with `Retry-After`. Check whether the creator is live first
+(`live.creator`). `refresh` is free and limited to 10 requests a minute per user.
 
 The watchlist board, a creator's LIVE page and its PK battles (`live:read`; the gift breakdowns need
 `gifter:read`). Creators the workspace does not follow answer 404.
@@ -177,7 +197,13 @@ await client.alerts.stats();
 await client.alerts.deleteRule(rule.id);
 ```
 
-### exports (`export`)
+### exports (`export` plus the dataset's read scope)
+
+Creating an export needs `export` and the scope that reads the same data: `live:read` for
+`live_sessions`, `rank:read` for `rankings` (plus `shop:read` for a shopping board), `gifter:read` for
+`gifters` (Pro plan), `trend:read` for `trends`. Without it: `403 insufficient_scope`, and
+`error.requiredScope` names the missing scope. `watchlist` and `recruit_pipeline` export from
+signed-in sessions only.
 
 ```ts
 let job = await client.exports.create({ dataset: "live_sessions", format: "csv", rangeDays: 30 });
@@ -186,6 +212,8 @@ if (job.status === "ready") {
   const csv = await client.exports.download(job.id);                    // string
   const xlsx = await client.exports.download(job.id, { as: "bytes" });  // Uint8Array
 }
+await client.exports.create({ dataset: "rankings", board: "daily", region: "VN", format: "csv" }); // + rank:read
+await client.exports.create({ dataset: "trends", region: "US", format: "xlsx" });                  // + trend:read
 await client.exports.list();
 ```
 
@@ -213,6 +241,7 @@ Every failure is a `TokTokDataError`:
 | `message`, `requestId` | Quote `requestId` to support |
 | `retryable` | Retrying later can succeed |
 | `retryAfter` | Seconds from `Retry-After` |
+| `requiredScope` | On `insufficient_scope`: the scope the key needs (`rank:read`, ...), from `details.requiredScope` |
 | `details` | The whole error envelope (`resetAt` on 402, `historyWindowDays` and `requiredTier` on `history_window_exceeded`) |
 
 Helpers:
@@ -224,7 +253,7 @@ Helpers:
 | `isForbidden` | 403, any reason |
 | `isPlanLimit` | 403 because of the plan: `module_not_entitled` or `history_window_exceeded` (upgrade, do not retry) |
 | `isNotFound` | 404 |
-| `isRateLimited` | 429 |
+| `isRateLimited` | 429: `request_interval_exceeded`, per second / minute / day, or `live_playback_limit_exceeded` |
 
 ```ts
 import { TokTokDataError } from "@toktokdata.live/sdk";
@@ -237,7 +266,7 @@ try {
     else if (error.code === "history_window_exceeded")
       console.log(`Older than ${error.details?.historyWindowDays} days; needs the ${error.details?.requiredTier} plan`);
     else if (error.isPlanLimit) console.log("Not in this plan:", error.message);
-    else if (error.isForbidden) console.log("Missing scope:", error.message);
+    else if (error.isForbidden) console.log("Missing scope:", error.requiredScope ?? error.message);
     else if (error.isRateLimited) console.log("Retry in", error.retryAfter, "s");
     else throw error;
   }
@@ -273,7 +302,8 @@ The client waits `Retry-After` seconds when present (capped at 60 s), else 0.5 s
 
 Free, Starter and Pro also allow only one request every 30, 15 or 7 seconds per workspace (all its keys together; Agency has no gap): a request sooner answers `429 request_interval_exceeded` with `Retry-After` (the seconds left) and `X-RateLimit-Interval`. With the default
 `maxRetries` a second call inside the gap therefore waits up to 30 s and then succeeds; set
-`maxRetries: 0` to get the `429` instead.
+`maxRetries: 0` to get the `429` instead. The same holds for `live_playback_limit_exceeded`
+(`Retry-After` up to 60 s).
 
 ## 202: data still being collected
 

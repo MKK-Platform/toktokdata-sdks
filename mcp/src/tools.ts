@@ -86,6 +86,40 @@ const rangeParams = (fallback: "live" | "30d") => ({
   from: isoDate("Custom range start"),
   to: isoDate("Custom range end"),
 });
+
+const localDayOrInstant = (description: string) =>
+  z
+    .string()
+    .min(1)
+    .refine(
+      (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isNaN(Date.parse(value)),
+      "Use a local day YYYY-MM-DD or an ISO 8601 date-time",
+    )
+    .optional()
+    .describe(`${description} Give \`from\` and \`to\` together, both days or both instants.`);
+
+/** Filters shared by `live_sessions` and `live_creators` (`GET /v1/live/sessions`, `GET /v1/live/creators`). */
+const historyFilters = {
+  creatorUniqueId: z.string().optional().describe("Only this creator (handle without `@`)."),
+  scope: z
+    .enum(["1h", "today", "7d", "30d", "all", "range"])
+    .optional()
+    .describe(
+      "`1h`, `today` (from midnight in the workspace time zone), `7d`, `30d`, `all`, or `range` with `from` and " +
+        "`to`. Without it: the whole history window.",
+    ),
+  from: localDayOrInstant(
+    "Range start: a local day `YYYY-MM-DD` of the workspace time zone (included) or an ISO 8601 instant.",
+  ),
+  to: localDayOrInstant(
+    "Range end: a local day `YYYY-MM-DD` (included) or an ISO 8601 instant (excluded), at most 400 days after `from`.",
+  ),
+  q: z.string().min(1).optional().describe("Part of the creator handle (with or without `@`)."),
+  status: z.enum(["live", "ended"]).optional().describe("`live`: still running; `ended`: recorded and finished."),
+  minDuration: z.number().int().min(0).optional().describe("Only sessions of at least this many seconds."),
+  minDiamonds: z.number().int().min(0).optional().describe("Only sessions with at least this many diamonds."),
+  order: z.enum(["desc", "asc"]).optional().describe("Sort direction (default `desc`)."),
+};
 const followedOnly = "Only for creators the workspace follows (otherwise 404).";
 const teaserNote =
   "Below the Pro plan only the first 5 rows come back, with `teaser` ({rows, total, requiredTier}); `teaser: null` on Pro and above.";
@@ -464,17 +498,43 @@ export const TOOLS: ToolDef[] = [
     name: "live_sessions",
     title: "Recorded LIVE sessions",
     summary:
-      "One page of LIVE sessions recorded for the workspace's watchlist and tracked rooms, newest first (a running " +
-      "session has `endedAt: null`). Pass `nextCursor` as `cursor` for the next page.",
+      "One page of LIVE sessions recorded for the workspace's watchlist and tracked rooms, newest first by default (a " +
+      "running session has `endedAt: null` and comes first on the first page). Filter by time range, handle, status, " +
+      "minimum duration or diamonds and sort by `started`, `duration`, `diamonds`, `peak` or `gifts`; a session counts " +
+      "in the range it started in. Pass `nextCursor` as `cursor` (same filters) for the next page.",
     operation: "GET /v1/live/sessions",
     scope: "live:read",
     credits: "cached-read",
     input: {
-      creatorUniqueId: z.string().optional().describe("Only this creator's sessions (handle without `@`)."),
+      ...historyFilters,
+      sort: z
+        .enum(["started", "duration", "diamonds", "peak", "gifts"])
+        .optional()
+        .describe("Sort key (default `started`)."),
       cursor,
       limit: limit(100, 50, "Sessions per page"),
     },
     run: (c, a) => c.live.sessions(a),
+  },
+  {
+    name: "live_creators",
+    title: "LIVE history by creator",
+    summary:
+      "One row per creator on the workspace's watchlist (a manager: their assigned hosts): LIVE now or not, and over " +
+      "the time range the sessions, total LIVE seconds, diamonds, gifts, peak viewers, the last session and one cell " +
+      "per local day (`days`; `null` = not observed). `status` keeps creators LIVE now (`live`) or not (`ended`); with " +
+      "`minDuration` or `minDiamonds` only the sessions that pass count. Not paged.",
+    operation: "GET /v1/live/creators",
+    scope: "live:read",
+    credits: "cached-read",
+    input: {
+      ...historyFilters,
+      sort: z
+        .enum(["diamonds", "duration", "sessions", "peak", "gifts", "started"])
+        .optional()
+        .describe("Sort key (default `diamonds`; `started` is the last session)."),
+    },
+    run: (c, a) => c.live.creators(a),
   },
   {
     name: "live_session",

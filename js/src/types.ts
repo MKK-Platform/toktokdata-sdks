@@ -156,6 +156,59 @@ export interface LiveSessionSummary {
 
 export interface LiveSessionsData extends CursorPageData {
   items: LiveSessionSummary[];
+  /** The plan's history window in days (`null`: unlimited). */
+  historyWindowDays?: number | null;
+  /** True when the plan's history window cut the range short. */
+  historyTruncated?: boolean;
+  /** The workspace time zone that local days (`today`, `YYYY-MM-DD` bounds) are read in. */
+  timeZone?: string;
+}
+
+/** One local day of a creator's LIVE history (workspace time zone). */
+export interface LiveCreatorDay {
+  day: string;
+  sessions: number;
+  seconds: number;
+  diamonds: number;
+  [key: string]: unknown;
+}
+
+/** One creator of `GET /v1/live/creators`: LIVE now or not, and their LIVE history over the scope. */
+export interface LiveCreatorSummary {
+  handle: string | null;
+  uid: string | null;
+  nickname: string | null;
+  avatarUrl: string | null;
+  isLive: boolean;
+  liveSource: string | null;
+  liveSessionId: string | null;
+  liveSince: string | null;
+  sessions: number;
+  liveSeconds: number;
+  diamonds: number;
+  gifts: number;
+  peakViewers: number | null;
+  lastSession: {
+    id: string;
+    startedAt: string;
+    endedAt: string | null;
+    durationSeconds: number | null;
+    totalGiftDiamonds: number | null;
+    [key: string]: unknown;
+  } | null;
+  /** One cell per local day of the range; `null` when the day was not observed. */
+  days: Array<LiveCreatorDay | null>;
+  [key: string]: unknown;
+}
+
+export interface LiveCreatorsData {
+  items: LiveCreatorSummary[];
+  from: string | null;
+  to: string | null;
+  timeZone: string;
+  historyWindowDays: number | null;
+  historyTruncated: boolean;
+  [key: string]: unknown;
 }
 
 export interface LivePerformanceData extends CursorPageData {
@@ -295,6 +348,27 @@ export interface Teaser {
 
 /** Time range of a creator's LIVE page and its sub-resources. */
 export type LiveScope = "live" | "1h" | "today" | "7d" | "30d" | "all";
+
+/**
+ * Time range of the LIVE history lists (`live.sessions`, `live.creators`): `today` starts at midnight in the
+ * workspace time zone; `range` takes `from` and `to`. Without a scope: the whole history window.
+ */
+export type LiveHistoryScope = "1h" | "today" | "7d" | "30d" | "all" | "range";
+
+/** Session state filter of the LIVE history lists. */
+export type LiveSessionStatus = "live" | "ended";
+
+/** Sort key of `live.sessions` (default `started`). */
+export type LiveSessionsSort = "started" | "duration" | "diamonds" | "peak" | "gifts";
+
+/** Sort key of `live.creators` (default `diamonds`; `started` is the last session). */
+export type LiveCreatorsSort = "diamonds" | "duration" | "sessions" | "peak" | "gifts" | "started";
+
+/** Sort direction (default `desc`). */
+export type SortOrder = "desc" | "asc";
+
+/** Dataset of `POST /v1/exports`; each needs `export` plus the scope that reads the same data. */
+export type ExportDataset = "live_sessions" | "rankings" | "gifters" | "trends" | "watchlist" | "recruit_pipeline";
 
 /** Time range of the watchlist live board. */
 export type BoardScope = "today" | "7d" | "30d";

@@ -3,17 +3,39 @@
 All notable changes to `@toktokdata.live/sdk`. The project follows
 [semantic versioning](https://semver.org/); the API path `/v1` only grows compatibly.
 
-## Unreleased
+## 0.3.0
 
 ### Added
 
+- `live.sessions` filters and sort: `scope` (`1h`, `today`, `7d`, `30d`, `all`, `range`), `from` /
+  `to` (local days `YYYY-MM-DD` or instants), `q`, `status`, `minDuration`, `minDiamonds`, `sort`
+  and `order` (also on `live.iterSessions`, kept across pages).
+- `live.creators(params)`: LIVE history by creator (`GET /v1/live/creators`, `live:read`), with the
+  same filters; typed as `LiveCreatorsData`.
+- `exports.create` accepts the `trends` dataset (`trend:read`); `ExportDataset` type.
+- `TokTokDataError.requiredScope` (and `ErrorEnvelope.requiredScope`): the scope an
+  `insufficient_scope` answer says the key needs.
+- Types `LiveHistoryScope`, `LiveSessionStatus`, `LiveSessionsSort`, `LiveCreatorsSort`, `SortOrder`,
+  `LiveCreatorSummary`, and `historyWindowDays` / `historyTruncated` / `timeZone` on
+  `LiveSessionsData`.
 - `lastRateLimit.interval`: the plan's gap between two requests (`X-RateLimit-Interval`).
 
 ### Changed
 
 - Docs: the plan limits of D78 (one request every 30 / 15 / 7 s on Free / Starter / Pro, answered
   `429 request_interval_exceeded`; key caps and lifetimes); Enterprise is retired, Agency has
-  unlimited history; `live:stream` playback is not enabled yet (`503 live_playback_not_configured`).
+  unlimited history.
+- `openapi/openapi.json` synced with the API: LIVE history filters and `GET /v1/live/creators`,
+  the `trends` export dataset, `requiredScope` on the error envelope, the plan gap's `429`, the
+  Agency figures of `GET /v1/entitlements`.
+- Docs: `live:stream` playback is enabled: a new lookup costs `live-playback` (1,250 credits), an
+  answer from a recent lookup of the same room is a cached read, and a workspace starts at most
+  2 / 5 / 10 / 20 lookups a minute (Free / Starter / Pro / Agency), then
+  `429 live_playback_limit_exceeded` with `Retry-After`.
+- Docs: `POST /v1/live/creators/{uid}/refresh` is free (no credits), limited to 10 requests a minute
+  per user.
+- Docs: creating an export needs `export` and the dataset's read scope (`live:read`, `rank:read`
+  (+ `shop:read` for a shopping board), `gifter:read`, `trend:read`); the examples say so.
 
 ## 0.2.0
 

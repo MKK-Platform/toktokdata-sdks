@@ -45,11 +45,11 @@ Each operation needs one scope on the key (the `x-scope` of the operation in the
 | `creator:read` | `/v1/creators`, `/v1/creators/{uid}` and its `analysis`, `changes`, `followers`, `following`, `insights`; `/v1/agencies`; `/v1/insights/*` |
 | `gifter:read` | `/v1/gifters`, `/v1/gifters/{id}`, `/v1/creators/{uid}/gifters`, a creator's gift breakdowns (`.../gifters/{id}/gifts`, `.../gifts/{id}/senders`) |
 | `content:read` | `/v1/videos/*`, `/v1/creators/{uid}/videos` |
-| `live:read` | `/v1/live/board`, `/v1/live/sessions*`, `/v1/live/creators`, `/v1/live/creators/{uid}/performance`, `.../refresh`, `.../comments`, `/v1/creators/{uid}/live`, `.../battles*`, `.../rivals`, `/v1/gifts` |
-| `live:stream` | `/v1/live/creators/{uid}/playback` (not enabled yet: answers `503 live_playback_not_configured`) |
+| `live:read` | `/v1/live/board`, `/v1/live/sessions*`, `/v1/live/creators`, `/v1/live/creators/{uid}/performance`, `.../refresh` (free, 10 a minute per user), `.../comments`, `/v1/creators/{uid}/live`, `.../battles*`, `.../rivals`, `/v1/gifts` |
+| `live:stream` | `/v1/live/creators/{uid}/playback`: a new lookup costs `live-playback` (1,250 credits); a workspace starts at most 2 / 5 / 10 / 20 lookups a minute (Free / Starter / Pro / Agency), then `429 live_playback_limit_exceeded` |
 | `trend:read` | `/v1/trends`, `/v1/trends/{type}/{id}` |
 | `shop:read` | the `shopping_daily` / `shopping_weekly` boards (together with `rank:read`) and their exports |
-| `export` | `/v1/exports*` |
+| `export` | `/v1/exports*`; creating an export also needs the read scope of its dataset: `live:read` (`live_sessions`), `rank:read` (`rankings`, plus `shop:read` for a shopping board), `gifter:read` (`gifters`), `trend:read` (`trends`) |
 | `webhook:manage` | `/v1/alerts/*` (alert rules, fires, deliveries, stats) |
 | `keys:manage` | `/v1/entitlements`, `/v1/usage` |
 
@@ -59,11 +59,12 @@ Each operation needs one scope on the key (the `x-scope` of the operation in the
   contact support.
 - **`429`**: too many requests. Wait `Retry-After` seconds and try again (except
   `daily_quota_exceeded`, which lasts until the next day). Free, Starter and Pro allow one request
-  every 30, 15 or 7 seconds per workspace (`request_interval_exceeded`).
+  every 30, 15 or 7 seconds per workspace (`request_interval_exceeded`). LIVE playback has its own
+  cap on new lookups per minute (`live_playback_limit_exceeded`).
 - **`402 credit_cap_exceeded`**: the workspace's credits are spent; `resetAt` says when they
   come back. Do not retry.
-- **`403`**: `insufficient_scope` (add the scope to the key) or `module_not_entitled` (the plan
-  does not include the feature).
+- **`403`**: `insufficient_scope` (add the scope to the key; `requiredScope` names it) or
+  `module_not_entitled` (the plan does not include the feature).
 - **`202`** on creator lookups (`/v1/creators/{uid}`, `followers`, `following`), video comments
   and LIVE playback: the data is still being collected. The body has `status`
   (`resolving` or `saturated`), `jobId` and `retryAfterSeconds`; ask again after that many seconds.

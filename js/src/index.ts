@@ -35,6 +35,8 @@ export {
   type GifterListParams,
   type HistoryParams,
   type LiveBoardParams,
+  type LiveCreatorsParams,
+  type LiveHistoryFilters,
   type LiveScopeParams,
   type OfficialParams,
   type SessionsParams,

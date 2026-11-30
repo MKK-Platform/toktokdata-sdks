@@ -4,17 +4,36 @@ All notable changes to the Go module `github.com/MKK-Platform/toktokdata-sdks/go
 follows [semantic versioning](https://semver.org/); the API path `/v1` only grows compatibly.
 Releases are tagged `go/vX.Y.Z`.
 
-## Unreleased
+## 0.3.0
 
 ### Added
 
+- `LiveSessionsParams` filters and sort: `Scope` (`1h`, `today`, `7d`, `30d`, `all`, `range`),
+  `From` / `To` (local days `YYYY-MM-DD` or instants), `Q`, `Status`, `MinDuration`, `MinDiamonds`,
+  `Sort` and `Order` (also on `Live.SessionsIter`, kept across pages).
+- `Live.Creators(ctx, *LiveCreatorsParams)`: LIVE history by creator (`GET /v1/live/creators`,
+  `live:read`), with the same filters.
+- `ExportCreateParams.Dataset` documents `trends` (`trend:read`).
+- `APIError.RequiredScope`: the scope an `insufficient_scope` answer says the key needs.
+- Constants `CodeRequestIntervalExceeded` and `CodePlaybackLimitExceeded`.
 - `RateLimit.Interval`: the plan's gap between two requests (`X-RateLimit-Interval`, -1 when absent).
 
 ### Changed
 
 - Docs: the plan limits of D78 (one request every 30 / 15 / 7 s on Free / Starter / Pro, answered
   `429 request_interval_exceeded`; key caps and lifetimes); Enterprise is retired, Agency has
-  unlimited history; `live:stream` playback is not enabled yet (`503 live_playback_not_configured`).
+  unlimited history.
+- `openapi/openapi.json` synced with the API: LIVE history filters and `GET /v1/live/creators`,
+  the `trends` export dataset, `requiredScope` on the error envelope, the plan gap's `429`, the
+  Agency figures of `GET /v1/entitlements`.
+- Docs: `live:stream` playback is enabled: a new lookup costs `live-playback` (1,250 credits), an
+  answer from a recent lookup of the same room is a cached read, and a workspace starts at most
+  2 / 5 / 10 / 20 lookups a minute (Free / Starter / Pro / Agency), then
+  `429 live_playback_limit_exceeded` with `Retry-After`.
+- Docs: `POST /v1/live/creators/{uid}/refresh` is free (no credits), limited to 10 requests a minute
+  per user.
+- Docs: creating an export needs `export` and the dataset's read scope (`live:read`, `rank:read`
+  (+ `shop:read` for a shopping board), `gifter:read`, `trend:read`); the examples say so.
 
 ## 0.2.0
 

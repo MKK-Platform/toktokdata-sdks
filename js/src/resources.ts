@@ -11,6 +11,7 @@ import type {
   BoardScope,
   CreatorData,
   CreatorLiveData,
+  ExportDataset,
   ExportJob,
   FollowPageData,
   GifterGiftsData,
@@ -19,14 +20,20 @@ import type {
   JsonObject,
   LiveBoardData,
   LiveComments,
+  LiveCreatorsData,
+  LiveCreatorsSort,
+  LiveHistoryScope,
   LivePerformanceData,
   LiveScope,
+  LiveSessionStatus,
   LiveSessionsData,
+  LiveSessionsSort,
   OfficialBoardData,
   PendingResponse,
   RankingHistoryData,
   RivalsData,
   RosterStatus,
+  SortOrder,
   TrendDetail,
   TrendsData,
   Usage,
@@ -341,9 +348,42 @@ export class Gifters {
 
 // ---------------------------------------------------------------- live
 
-export interface SessionsParams extends CursorParams {
-  /** Only this creator's sessions (handle without `@`). */
+/** Filters shared by the LIVE history lists, `live.sessions` and `live.creators`. */
+export interface LiveHistoryFilters {
+  /** Only this creator (handle without `@`). */
   creatorUniqueId?: string;
+  /**
+   * `1h`, `today` (from midnight in the workspace time zone), `7d`, `30d`, `all` or `range` with `from` and `to`.
+   * Without it: the whole history window.
+   */
+  scope?: LiveHistoryScope;
+  /**
+   * Range start: a local day `YYYY-MM-DD` of the workspace time zone (included) or an ISO 8601 instant (a `Date` is
+   * sent as UTC ISO).
+   */
+  from?: string | Date;
+  /** Range end: a local day `YYYY-MM-DD` (included) or an ISO 8601 instant (excluded). At most 400 days after `from`. */
+  to?: string | Date;
+  /** Part of the creator handle (with or without `@`). */
+  q?: string;
+  /** `live`: still running; `ended`: recorded and finished. */
+  status?: LiveSessionStatus;
+  /** Only sessions of at least this many seconds. */
+  minDuration?: number;
+  /** Only sessions with at least this many diamonds. */
+  minDiamonds?: number;
+  /** Sort direction (default `desc`). */
+  order?: SortOrder;
+}
+
+export interface SessionsParams extends CursorParams, LiveHistoryFilters {
+  /** Sort key (default `started`); `sort` and `order` hold across pages. */
+  sort?: LiveSessionsSort;
+}
+
+export interface LiveCreatorsParams extends LiveHistoryFilters {
+  /** Sort key (default `diamonds`; `started` is the last session). */
+  sort?: LiveCreatorsSort;
 }
 
 /** Time range of a creator's LIVE page: a preset `scope`, or a custom `from` + `to` (ISO 8601 or `Date`). */
@@ -426,7 +466,11 @@ export class Live {
     return paginate((p: GiftBreakdownParams) => this.giftSenders(uid, giftId, p), params, options);
   }
 
-  /** `GET /v1/live/sessions`: recorded sessions of followed creators, newest first (paged). */
+  /**
+   * `GET /v1/live/sessions`: recorded sessions of followed creators (paged). Newest first by default, running
+   * sessions first on the first page; filter by `scope` or `from` + `to`, `q`, `status`, `minDuration`,
+   * `minDiamonds` and sort with `sort` + `order`. A session counts in the range it started in.
+   */
   sessions(params: SessionsParams = {}): Promise<ApiResponse<LiveSessionsData>> {
     return this.t.request("GET", "/v1/live/sessions", { query: { ...params } });
   }
@@ -434,6 +478,16 @@ export class Live {
   /** Iterates over every page of {@link sessions}. */
   iterSessions(params: SessionsParams = {}, options?: PaginateOptions) {
     return paginate((p: SessionsParams) => this.sessions(p), params, options);
+  }
+
+  /**
+   * `GET /v1/live/creators`: one row per creator on the workspace's watchlist (a manager: their assigned hosts),
+   * LIVE now or not, with sessions, LIVE seconds, diamonds, gifts, peak viewers, the last session and one cell per
+   * local day over the scope. Same filters as {@link sessions}; `status` keeps creators LIVE now (`live`) or not
+   * (`ended`), and with `minDuration` or `minDiamonds` only the sessions that pass count. Not paged.
+   */
+  creators(params: LiveCreatorsParams = {}): Promise<ApiResponse<LiveCreatorsData>> {
+    return this.t.request("GET", "/v1/live/creators", { query: { ...params } });
   }
 
   /**
@@ -467,12 +521,23 @@ export class Live {
     return paginate((p: CursorParams) => this.performance(uid, p), params, options);
   }
 
-  /** `POST /v1/live/creators/{uid}/refresh`: queue a live-status check (202 `{queued, jobId}`). */
+  /**
+   * `POST /v1/live/creators/{uid}/refresh`: queue a refresh request (202 `{queued, jobId}`). Free (no credits),
+   * limited to 10 requests a minute per user (429 with `Retry-After` beyond that). The job fetches nothing from
+   * TikTok yet, so it changes no data.
+   */
   refresh(uid: string): Promise<{ queued: boolean; jobId?: string; [key: string]: unknown }> {
     return this.t.request("POST", `/v1/live/creators/${handle(uid)}/refresh`);
   }
 
-  /** `GET /v1/live/creators/{uid}/playback`: signed video URL of the current room (`live:stream`, 202 aware). */
+  /**
+   * `GET /v1/live/creators/{uid}/playback`: signed, expiring HLS/FLV URL of the current room, played straight from
+   * TikTok's CDN (`live:stream`, 202 aware). A lookup that makes TikTok resolve the room costs `live-playback`
+   * (1,250 credits), whatever it finds; an answer from a recent lookup of the same room (`cached: true`, the poll
+   * after a 202) is a cached read. A workspace starts at most 2 / 5 / 10 / 20 new lookups a minute (Free / Starter /
+   * Pro / Agency), then 429 `live_playback_limit_exceeded` with `Retry-After`. Check `live.creator(uid)` first to
+   * know whether the creator is live.
+   */
   playback<W extends boolean = true>(uid: string, options: WaitOptions<W> = {}): Promise<Waited<ApiResponse, W>> {
     return this.t.getWaiting(`/v1/live/creators/${handle(uid)}/playback`, undefined, options);
   }
@@ -533,10 +598,17 @@ export class Alerts {
 
 // ---------------------------------------------------------------- exports
 
+/**
+ * Body of `POST /v1/exports`. Besides `export`, the key needs the scope that reads the same data: `live_sessions`
+ * `live:read`, `rankings` `rank:read` (and `shop:read` for a shopping board), `gifters` `gifter:read` (Pro plan),
+ * `trends` `trend:read`. Without it: 403 `insufficient_scope` with `requiredScope`. `watchlist` and
+ * `recruit_pipeline` export from signed-in sessions only.
+ */
 export interface ExportCreateInput {
-  dataset: "live_sessions" | "rankings" | "watchlist" | "recruit_pipeline" | "gifters";
+  dataset: ExportDataset;
   format: "csv" | "xlsx";
   board?: BoardKey;
+  /** Region for `rankings` (default `VN`), the creators for `gifters`, the Discover list for `trends` (default `US`). */
   region?: string;
   leagueTier?: string;
   /** 1–366 (default 30). */
@@ -551,7 +623,10 @@ export class Exports {
     return this.t.request("GET", "/v1/exports");
   }
 
-  /** `POST /v1/exports`: `status: ready` (201) up to 1,000 rows, else `pending` (202): see {@link waitUntilReady}. */
+  /**
+   * `POST /v1/exports`: `status: ready` (201) up to 1,000 rows, else `pending` (202): see {@link waitUntilReady}.
+   * Needs `export` and the dataset's read scope (see {@link ExportCreateInput}).
+   */
   create(body: ExportCreateInput): Promise<ExportJob> {
     return this.t.request("POST", "/v1/exports", { body });
   }

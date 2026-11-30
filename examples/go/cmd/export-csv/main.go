@@ -1,7 +1,7 @@
 // Command export-csv exports an official board as CSV and saves it to a file.
 //
 // Usage: go run ./cmd/export-csv [REGION] [BOARD] [OUT_FILE]     e.g. go run ./cmd/export-csv VN daily
-// Scope: export
+// Scopes: export and rank:read (an export also needs the read scope of its dataset; shop:read for a shopping board)
 package main
 
 import (
