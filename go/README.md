@@ -119,7 +119,7 @@ client.Live.Timeline(ctx, "session-id")
 client.Live.Compare(ctx, []string{"session-a", "session-b"})
 client.Live.Performance(ctx, "linh.live", nil)
 client.Live.Refresh(ctx, "linh.live")                 // 202 queued, returned as is
-client.Live.Playback(ctx, "linh.live", nil)           // needs live:stream, 202 aware
+client.Live.Playback(ctx, "linh.live", nil)           // needs live:stream, 202 aware; not enabled yet (503)
 client.Live.Comments(ctx, "linh.live", &toktokdata.LiveCommentsParams{After: "cursor"})
 
 // Live: the watchlist's live board, and a followed creator's LIVE page, PK battles, rivals and
@@ -191,7 +191,7 @@ and `CodeHTTPError`.
 
 ### Plan limits
 
-A plan's history window (Free 7 days, Starter 90, Pro 180, Agency 365, Enterprise unlimited)
+A plan's history window (Free 7 days, Starter 90, Pro 180, Agency unlimited)
 clamps lists to the window. A read by id of something older (a LIVE session, a battle) fails with
 `403 history_window_exceeded`; `IsPlanLimit` is true and the envelope says how far the plan reaches
 and which tier reaches the data:
@@ -229,6 +229,9 @@ Up to `WithMaxRetries` (default 2) retries:
 - `5xx` and network errors for `GET` only, and a `5xx` only when its envelope does not say
   `retryable: false`;
 - never `402` or any other `4xx`.
+
+Free, Starter and Pro also allow only one request every 30, 15 or 7 seconds per workspace (all its keys together; Agency has no gap): a request sooner answers `429 request_interval_exceeded` with `Retry-After` (the seconds left) and `X-RateLimit-Interval`.
+`LastRateLimit().Interval` reports it (-1 when absent).
 
 The wait is `Retry-After` when present (capped at 60 s), else exponential backoff 0.5 s, 1 s, 2 s ...
 with jitter.

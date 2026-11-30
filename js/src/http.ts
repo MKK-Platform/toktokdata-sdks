@@ -106,6 +106,7 @@ export function parseRateLimit(headers: FetchResponseLike["headers"]): RateLimit
     ["minuteRemaining", "x-ratelimit-minute-remaining"],
     ["dailyLimit", "x-ratelimit-daily-limit"],
     ["dailyRemaining", "x-ratelimit-daily-remaining"],
+    ["interval", "x-ratelimit-interval"],
   ];
   for (const [key, header] of pairs) {
     const value = headerNumber(headers, header);

@@ -3,6 +3,18 @@
 All notable changes to `@toktokdata.live/sdk`. The project follows
 [semantic versioning](https://semver.org/); the API path `/v1` only grows compatibly.
 
+## Unreleased
+
+### Added
+
+- `lastRateLimit.interval`: the plan's gap between two requests (`X-RateLimit-Interval`).
+
+### Changed
+
+- Docs: the plan limits of D78 (one request every 30 / 15 / 7 s on Free / Starter / Pro, answered
+  `429 request_interval_exceeded`; key caps and lifetimes); Enterprise is retired, Agency has
+  unlimited history; `live:stream` playback is not enabled yet (`503 live_playback_not_configured`).
+
 ## 0.2.0
 
 ### Added

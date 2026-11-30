@@ -239,8 +239,11 @@ func NewClient(opts ...Option) (*Client, error) {
 // RateLimit is the rate-limit state reported by the X-RateLimit-* headers of
 // a response. Limit and Remaining describe the per-second window of the key,
 // MinuteLimit and MinuteRemaining the per-minute window shared by the
-// workspace, DailyLimit and DailyRemaining the key's daily quota. A field is
-// -1 when the response did not carry that header.
+// workspace, DailyLimit and DailyRemaining the key's daily quota, Interval the
+// plan's shortest gap in seconds between two requests of the workspace (Free
+// 30, Starter 15, Pro 7; a request sooner answers 429
+// request_interval_exceeded). A field is -1 when the response did not carry
+// that header.
 type RateLimit struct {
 	Limit           int
 	Remaining       int
@@ -248,6 +251,7 @@ type RateLimit struct {
 	MinuteRemaining int
 	DailyLimit      int
 	DailyRemaining  int
+	Interval        int
 }
 
 // LastRateLimit returns a copy of the rate-limit headers of the most recent
@@ -281,6 +285,7 @@ func parseRateLimit(h http.Header) *RateLimit {
 		MinuteRemaining: -1,
 		DailyLimit:      -1,
 		DailyRemaining:  -1,
+		Interval:        -1,
 	}
 	found := false
 	read := func(name string, dst *int) {
@@ -301,6 +306,7 @@ func parseRateLimit(h http.Header) *RateLimit {
 	read("X-RateLimit-Minute-Remaining", &rl.MinuteRemaining)
 	read("X-RateLimit-Daily-Limit", &rl.DailyLimit)
 	read("X-RateLimit-Daily-Remaining", &rl.DailyRemaining)
+	read("X-RateLimit-Interval", &rl.Interval)
 	if !found {
 		return nil
 	}

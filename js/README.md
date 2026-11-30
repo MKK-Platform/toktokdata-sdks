@@ -133,7 +133,7 @@ await client.live.timeline(sessionId);
 await client.live.compare([idA, idB]);                    // 2 to 4 ids
 await client.live.performance("linh.live", { limit: 50 });
 await client.live.refresh("linh.live");                   // POST, returns { queued, jobId }
-await client.live.playback("linh.live");                  // signed HLS/FLV URL, 202 aware
+await client.live.playback("linh.live");                  // signed HLS/FLV URL, 202 aware; not enabled yet (503 live_playback_not_configured)
 const chat = await client.live.comments("linh.live");     // free; poll with { after: chat.cursor }
 ```
 
@@ -247,7 +247,7 @@ try {
 ### Plan limits in successful answers
 
 Plan limits are not always errors. Lists stop at the plan's history window (Free 7 days, Starter 90,
-Pro 180, Agency 365, Enterprise unlimited). A table reserved for a higher tier (gifters below Pro, for
+Pro 180, Agency unlimited). A table reserved for a higher tier (gifters below Pro, for
 example) returns its first rows with a `teaser` block, `null` when you see every row:
 
 ```ts
@@ -270,6 +270,10 @@ The same block is `data.teaser` on `creators.gifters`, `live.gifterGifts` and `l
 - `402` and other `4xx` are never retried.
 
 The client waits `Retry-After` seconds when present (capped at 60 s), else 0.5 s, 1 s, 2 s … with jitter.
+
+Free, Starter and Pro also allow only one request every 30, 15 or 7 seconds per workspace (all its keys together; Agency has no gap): a request sooner answers `429 request_interval_exceeded` with `Retry-After` (the seconds left) and `X-RateLimit-Interval`. With the default
+`maxRetries` a second call inside the gap therefore waits up to 30 s and then succeeds; set
+`maxRetries: 0` to get the `429` instead.
 
 ## 202: data still being collected
 
@@ -313,7 +317,8 @@ Built-in iterators: `rankings.iterHistory`, `creators.iterFollowers`, `creators.
 ```ts
 await client.rankings.regions();
 console.log(client.lastRateLimit);
-// { limit, remaining, minuteLimit, minuteRemaining, dailyLimit, dailyRemaining }
+// { limit, remaining, minuteLimit, minuteRemaining, dailyLimit, dailyRemaining, interval }
+// interval: the plan's gap between two requests in seconds (absent on Agency)
 ```
 
 ## Webhooks

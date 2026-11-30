@@ -250,6 +250,15 @@ describe("error mapping", () => {
     expect(result.text).toContain("`gifter:read`");
   });
 
+  it("names shop:read too when a shopping board is refused", async () => {
+    const { client } = mockClient(json(403, { code: "insufficient_scope", message: "Missing scope." }));
+    const result = await call({ client }, "rankings_official", { board: "shopping_daily" });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("lacks the `rank:read` and `shop:read` scopes that rankings_official needs");
+    const daily = await call({ client }, "rankings_official", { board: "daily" });
+    expect(daily.text).toContain("lacks the `rank:read` scope that rankings_official needs");
+  });
+
   it("explains a plan without the module on 403 module_not_entitled", async () => {
     const { client } = mockClient(json(403, { code: "module_not_entitled", message: "Needs Pro." }));
     const result = await call({ client }, "creators_gifters", { uid: "linh.live" });
@@ -292,6 +301,21 @@ describe("error mapping", () => {
     const result = await call({ client }, "trends_list");
     expect(result.isError).toBe(true);
     expect(result.text).toContain("Retry in 12 s");
+  });
+
+  it("explains the plan's gap between requests on 429 request_interval_exceeded", async () => {
+    const { client } = mockClient(
+      json(
+        429,
+        { code: "request_interval_exceeded", message: "Your plan allows one API request every 30 seconds.", retryable: true },
+        { "Retry-After": "27" },
+      ),
+    );
+    const result = await call({ client }, "trends_list");
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("429 request_interval_exceeded");
+    expect(result.text).toContain("every 30 seconds");
+    expect(result.text).toContain("Retry in 27 s");
   });
 
   it("says to retry later when the data is still being collected", async () => {

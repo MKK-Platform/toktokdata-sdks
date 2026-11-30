@@ -18,6 +18,8 @@ export interface ToolDef {
   operation: string;
   /** Scope the API key needs (`x-scope`). */
   scope: string;
+  /** Every scope these arguments need, when it is more than `scope` (a shopping board also needs `shop:read`). */
+  scopesFor?(args: any): string[];
   /** Credit class (`x-credits`). */
   credits: Credits;
   /** True when the route may answer 202 and the tool waits for the data. */
@@ -52,6 +54,10 @@ const boardKey = z
     "Board key: `daily`, `hourly`, `popular_live`, `gaming_daily`, `gaming_weekly`, `shopping_daily`, " +
       "`shopping_weekly` (shopping boards need the `shop:read` scope), or a league board `league_a1` … `league_d5`.",
   );
+const boardScopes = ({ board }: { board?: unknown }): string[] =>
+  typeof board === "string" && board.trim().toLowerCase().startsWith("shopping")
+    ? ["rank:read", "shop:read"]
+    : ["rank:read"];
 const leagueTier = z.string().optional().describe("League tier filter, `A1` … `D5`.");
 const window = z.enum(["7d", "30d"]).optional().describe("`7d` (default) or `30d`.");
 const period = z
@@ -99,6 +105,7 @@ export const TOOLS: ToolDef[] = [
       "plan's unmask tier come back `masked: true` without identity.",
     operation: "GET /v1/rankings/official",
     scope: "rank:read",
+    scopesFor: boardScopes,
     credits: "cached-read",
     input: {
       board: boardKey,
@@ -131,6 +138,7 @@ export const TOOLS: ToolDef[] = [
       "as `cursor` for the next).",
     operation: "GET /v1/rankings/history",
     scope: "rank:read",
+    scopesFor: boardScopes,
     credits: "cached-read",
     input: { board: boardKey, region: region("VN"), cursor, limit: limit(24, 24, "Periods per page"), leagueTier },
     run: (c, { board, ...a }) => c.rankings.history(board, a),

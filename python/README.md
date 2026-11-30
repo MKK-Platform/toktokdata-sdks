@@ -99,7 +99,7 @@ client.live.timeline("<session id>")
 client.live.compare(["<session id>", "<session id>"])  # 2 to 4 ids
 client.live.performance("linh.live")
 client.live.refresh("linh.live")  # 202 {"queued": true, "jobId": ...}
-client.live.playback("linh.live")  # needs the live:stream scope
+client.live.playback("linh.live")  # needs live:stream; not enabled yet (503 live_playback_not_configured)
 chat = client.live.comments("linh.live")
 newer = client.live.comments("linh.live", after=chat["cursor"])
 
@@ -173,7 +173,7 @@ Plans differ in how far back they see and which tables they show in full. Both c
 data, not errors, so there is nothing to retry:
 
 - Lists are clamped to the plan's history window (Free 7 days, Starter 90, Pro 180,
-  Agency 365, Enterprise unlimited).
+  Agency unlimited).
 - A table reserved for a higher plan returns its first rows plus a `teaser` block
   `{"rows", "total", "requiredTier"}` (typed as `toktokdata.Teaser`); it is `None` when the
   plan sees everything.
@@ -243,6 +243,9 @@ The client retries up to `max_retries` times (default 2):
   `daily_quota_exceeded` is not retried: the quota resets at midnight UTC.
 - `5xx` answers whose envelope says `retryable: true` (or that have no envelope), GET only.
 - Network errors and timeouts, GET only.
+
+Free, Starter and Pro also allow only one request every 30, 15 or 7 seconds per workspace (all its keys together; Agency has no gap): a request sooner answers `429 request_interval_exceeded` with `Retry-After` (the seconds left) and `X-RateLimit-Interval`. With the default
+`max_retries` a second call inside the gap waits up to 30 s and then succeeds.
 
 Without `Retry-After` it backs off 0.5 s, 1 s, 2 s ... with jitter. `402` and other `4xx`
 are never retried, and a POST/PATCH/DELETE is not retried once it may have reached the server.

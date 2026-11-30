@@ -14,7 +14,7 @@ them. The source of truth for routes, parameters and examples is `openapi/openap
 | Timeout | 30 s per request by default, configurable. |
 | Retries | `maxRetries` default 2. Retry network errors, `429` (except code `daily_quota_exceeded`), and `5xx` whose envelope says `retryable: true` (or has no envelope). Wait `Retry-After` seconds when present (cap 60 s), else exponential backoff 0.5 s, 1 s, 2 s ... with jitter. Never retry `402` or other `4xx`. A `429` is retried for every method (the limiter answers before the handler runs); `5xx` and network errors are retried for GET only. |
 | Responses | Return the parsed JSON body unchanged (reads are `{ "data": ..., "provenance": {...} }`; exports and alert rules are flat objects). Types may be loose (`Record<string, unknown>` / `dict` / `map[string]any`) plus light typed helpers where cheap. `204` returns nothing/null. `GET /v1/exports/{id}/download` returns the file as text/bytes. |
-| Rate-limit info | Expose the last response's `X-RateLimit-*` headers (`limit`, `remaining`, `minuteLimit`, `minuteRemaining`, `dailyLimit`, `dailyRemaining`) via something like `client.lastRateLimit` / `client.last_rate_limit` / `client.LastRateLimit()`. |
+| Rate-limit info | Expose the last response's `X-RateLimit-*` headers (`limit`, `remaining`, `minuteLimit`, `minuteRemaining`, `dailyLimit`, `dailyRemaining`, `interval`) via something like `client.lastRateLimit` / `client.last_rate_limit` / `client.LastRateLimit()`. |
 
 ## Errors
 
@@ -30,9 +30,16 @@ Helpers: `isRateLimited` (429), `isPaymentRequired` (402, code `credit_cap_excee
 `requiredTier`). A 401 for a suspended or deleted account carries code `account_suspended` or
 `account_deleted`. Plus a distinct timeout error for 202 polling (`PendingTimeoutError`).
 
+## Plan limits on requests and keys
+
+Limits per workspace plan (backend decision D78): Free, Starter and Pro also allow only one request every 30, 15 or 7 seconds per workspace (all its keys together; Agency has no gap): a request sooner answers `429 request_interval_exceeded` with `Retry-After` (the seconds left) and `X-RateLimit-Interval`. The retry rule above already waits it out
+(`Retry-After` is at most 30 s). Keys: Free 1, Starter 2, Pro 5, Agency unlimited active keys
+(`409 api_key_limit_reached` past it); a key lives at most 1, 7, 30 or 365 days and then answers `401`.
+SDKs do not create keys; they surface these answers as `TokTokDataError`.
+
 ## Plan limits in successful responses
 
-A plan's history window (Free 7 days, Starter 90, Pro 180, Agency 365, Enterprise unlimited)
+A plan's history window (Free 7 days, Starter 90, Pro 180, Agency unlimited)
 clamps lists to the window; a read by id of something older is `403 history_window_exceeded`.
 A table reserved for a higher tier returns its first rows with a `teaser` block
 `{rows, total, requiredTier}`. SDKs return both as data (typed where cheap); nothing to retry.
