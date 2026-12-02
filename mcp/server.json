@@ -1,0 +1,47 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MKK-Platform/toktokdata",
+  "title": "toktokdata.live",
+  "description": "TikTok LIVE rankings, creators, LIVE sessions, gifters and agencies from toktokdata.live",
+  "websiteUrl": "https://toktokdata.live/docs",
+  "repository": {
+    "url": "https://github.com/MKK-Platform/toktokdata-sdks",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "version": "0.3.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@toktokdata.live/mcp",
+      "version": "0.3.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "TOKTOKDATA_API_KEY",
+          "description": "toktokdata.live API key (Settings > API keys), ttk_live_...",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "TOKTOKDATA_BASE_URL",
+          "description": "API base URL",
+          "isRequired": false,
+          "format": "string",
+          "default": "https://api.toktokdata.live"
+        },
+        {
+          "name": "TOKTOKDATA_MCP_MAX_WAIT_SECONDS",
+          "description": "How long a tool waits while fresh data is collected",
+          "isRequired": false,
+          "format": "number",
+          "default": "40"
+        }
+      ]
+    }
+  ]
+}

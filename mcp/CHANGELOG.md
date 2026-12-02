@@ -3,6 +3,14 @@
 All notable changes to `@toktokdata.live/mcp`. The project follows
 [semantic versioning](https://semver.org/).
 
+## 0.3.1
+
+### Added
+
+- Listed in the official [MCP Registry](https://registry.modelcontextprotocol.io) as
+  `io.github.MKK-Platform/toktokdata`: `mcpName` in `package.json` and `server.json`
+  (MKK-Platform/mkplatform#643). No change to the tools.
+
 ## 0.3.0
 
 ### Added
