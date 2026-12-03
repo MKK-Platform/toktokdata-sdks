@@ -108,3 +108,5 @@ support@toktokdata.live.
 
 # Trust
 [![M8ven Score](https://m8ven.ai/badge/mcp/mkk-platform/toktokdata-sdks)](https://m8ven.ai/mcp/mkk-platform/toktokdata-sdks?s=readme)
+
+[![toktokdata MCP server on Glama](https://glama.ai/mcp/servers/MKK-Platform/toktokdata-sdks/badges/score.svg)](https://glama.ai/mcp/servers/MKK-Platform/toktokdata-sdks)
